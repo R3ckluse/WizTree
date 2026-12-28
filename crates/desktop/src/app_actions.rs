@@ -321,7 +321,9 @@ impl DiskApp {
                                 {
                                     app.preferences.prefer_mft = method == ScanStrategy::NtfsMft;
                                     let preferences = app.preferences.clone();
-                                    std::thread::spawn(move || { let _ = storage::save_preferences(&preferences); });
+                                    std::thread::spawn(move || {
+                                        let _ = storage::save_preferences(&preferences);
+                                    });
                                     if method == ScanStrategy::NtfsMft {
                                         app.status = "MFT: Drive or folder. UAC if needed.".into();
                                     }
@@ -767,7 +769,9 @@ fn open_path(path: &Path) -> std::io::Result<()> {
             )
         };
         if result <= 32 {
-            return Err(std::io::Error::other(format!("Could not open item ({result})")));
+            return Err(std::io::Error::other(format!(
+                "Could not open item ({result})"
+            )));
         }
         Ok(())
     }

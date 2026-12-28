@@ -174,7 +174,10 @@ impl DiskApp {
             bytes(plan.allocated),
             paths
         );
-        let title = format!("Move selected items to Trash? ({} selected)", plan.roots.len());
+        let title = format!(
+            "Move selected items to Trash? ({} selected)",
+            plan.roots.len()
+        );
         let owner = cx.weak_entity();
         self.cleanup_busy = true;
         // Keep confirmation in the owning GPUI window. Native macOS sheets can
