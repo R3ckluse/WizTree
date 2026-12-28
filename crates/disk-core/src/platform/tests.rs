@@ -58,7 +58,11 @@ fn native_matches_metadata_sparse_hardlinks_and_skips_links_special_files() {
     let sparse = File::create(root.0.join("sparse")).unwrap();
     sparse.set_len(8 * 1024 * 1024).unwrap();
     drop(sparse);
-    fs::hard_link(root.0.join("\u{4e2d}\u{6587} file"), root.0.join("hardlink")).unwrap();
+    fs::hard_link(
+        root.0.join("\u{4e2d}\u{6587} file"),
+        root.0.join("hardlink"),
+    )
+    .unwrap();
     symlink(&root.0, root.0.join("loop")).unwrap();
     let fifo = CString::new(root.0.join("pipe").as_os_str().as_bytes()).unwrap();
     // SAFETY: terminated path, creates only a FIFO in this owned fixture.

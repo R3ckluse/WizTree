@@ -1,6 +1,11 @@
 name: Build distribution packages
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the verified English release
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -23,16 +28,16 @@ jobs:
             arch: x86_64
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: distribution-${{ matrix.platform }}-${{ matrix.arch }}
       - name: Linux build dependencies
@@ -79,7 +84,7 @@ jobs:
           import sys
           subprocess.run([sys.executable, 'tools/verify_package.py', '--platform', os.environ['PACKAGE_PLATFORM'], '--arch', os.environ['PACKAGE_ARCH'], '--binary-dir', os.environ['BINARY_DIRECTORY']] + (['--install-check'] if os.environ['PACKAGE_PLATFORM'] == 'linux' else []), check=True)
       - name: Upload reviewable packages
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: WizTree-${{ matrix.platform }}-${{ matrix.arch }}
           path: |
@@ -90,3 +95,76 @@ jobs:
             dist/release-audit-*.json
             dist/package-validation-*.json
           if-no-files-found: error
+
+  publish:
+    if: inputs.publish && github.ref == 'refs/heads/main' && github.repository == 'R3ckluse/WizTree'
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: WizTree-*
+          path: packages
+      - name: Verify native reports and assemble release assets
+        shell: python
+        run: |
+          import hashlib, json, os, re, shutil
+          from pathlib import Path
+          out = Path("release")
+          out.mkdir()
+          version = None
+          for platform, arch, suffix in [
+              ("windows", "x86_64", "windows-x86_64.zip"),
+              ("linux", "x86_64", "ubuntu-amd64.deb"),
+              ("macos", "arm64", "macos-arm64.dmg"),
+              ("macos", "x86_64", "macos-x86_64.dmg"),
+          ]:
+              target = f"{platform}-{arch}"
+              folder = Path("packages") / f"WizTree-{target}"
+              report = json.loads((folder / f"package-validation-{target}.json").read_text())
+              version = version or report["version"]
+              if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+                  raise ValueError("Invalid version")
+              if (report["platform"], report["arch"], report["version"], report["passed"]) != (platform, arch, version, True):
+                  raise ValueError(f"Unexpected validation result for {target}")
+              if not report["scanner"]["csv_matches_disk"] or report["scanner"]["files"] != 2055:
+                  raise ValueError(f"Scanner verification failed for {target}")
+              if platform == "linux" and not report["package_manager_install_upgrade_purge_validated"]:
+                  raise ValueError("Missing Ubuntu package lifecycle check")
+              checksums = (folder / "SHA256SUMS.txt").read_text().splitlines()
+              for ending in [suffix, "source.zip"]:
+                  name = f"WizTree-{version}-{ending}"
+                  asset = folder / name
+                  digest = hashlib.sha256(asset.read_bytes()).hexdigest()
+                  if not asset.stat().st_size or f"{digest}  {name}" not in checksums:
+                      raise ValueError(f"Invalid asset or hash for {name}")
+                  if ending != "source.zip" or platform == "linux":
+                      shutil.copyfile(asset, out / name)
+          hashes = [f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}" for p in sorted(out.iterdir())]
+          (out / "SHA256SUMS.txt").write_text("\n".join(hashes) + "\n")
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              print(f"VERSION={version}", file=env)
+      - name: Publish only after Rust checks pass for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          test "$(gh api "repos/$repo/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          checks=$(gh api "repos/$repo/actions/workflows/rust.yml/runs?branch=main&head_sha=$GITHUB_SHA&event=push" --jq '.workflow_runs[0].conclusion')
+          test "$checks" = success
+          (cd release && sha256sum -c SHA256SUMS.txt)
+          cat > notes.md <<'NOTES'
+          English edition of the independent Rust and GPUI Kit disk space analyzer, based on [eyotang/WizTree](https://github.com/eyotang/WizTree).
+
+          - **Windows x64** · Extract the ZIP and open `WizTree.exe`. The executable is unsigned.
+          - **macOS 14+** · Choose the ARM64 DMG for Apple Silicon or x86_64 for Intel. Drag WizTree to Applications. The app is signed ad hoc and has no Apple notarization.
+          - **Ubuntu 24.04+ x64** · Install the amd64 DEB with `sudo apt install ./WizTree-*-ubuntu-amd64.deb` from the download directory.
+
+          The interface, diagnostics and documentation are in English. Existing Chinese CSV exports remain supported. NTFS MFT mode is experimental. Verify your package against `SHA256SUMS.txt` before installation.
+          NOTES
+          gh release create "v$VERSION" release/* --repo "$repo" --target "$GITHUB_SHA" \
+            --title "WizTree $VERSION · English edition" --notes-file notes.md

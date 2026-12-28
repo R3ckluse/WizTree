@@ -199,7 +199,7 @@ def package_linux(stage, out, binary_dir, arch):
         f"Architecture: {deb_arch}\nMaintainer: WizTree contributors <contributors@wiztree.invalid>\n"
         f"Installed-Size: {installed_size}\nDepends: {', '.join(dependencies)}\n"
         "Recommends: xdg-desktop-portal, xdg-utils\n"
-        "Homepage: https://github.com/Minder-Werk/WizTree\n"
+        "Homepage: https://github.com/R3ckluse/WizTree\n"
         "Description: Native disk space analyzer\n"
         " Explore disk usage with a directory tree, file search and a treemap.\n",
         encoding="utf-8")

@@ -13,18 +13,18 @@ This is the English-language fork of [eyotang/WizTree](https://github.com/eyotan
 Build from this checkout with stable Rust, native development tools and a working graphics driver. Use Visual Studio C++ Build Tools and the Windows SDK on Windows, full Xcode with Metal tools on macOS and the [Linux development packages](.github/workflows/rust.yml) on Ubuntu.
 
 ```sh
-git clone https://github.com/Minder-Werk/WizTree.git
+git clone https://github.com/R3ckluse/WizTree.git
 cd WizTree
 cargo run --locked --release -p wiztree-desktop
 ```
 
 ## Install from a package
 
-Use a package built from this fork for the English interface. Upstream downloads have their own language and release history. Check the release notes for available platforms.
+Choose an English build from [Releases](https://github.com/R3ckluse/WizTree/releases). Verify your download against `SHA256SUMS.txt`. Upstream downloads have their own language and release history.
 
 - **Windows** Extract the ZIP and open `WizTree.exe`.
 - **macOS 14 or later** Open the DMG for your processor, drag `WizTree.app` to Applications and open it from Launchpad. See the [first launch instructions](docs/releasing.md#first-launch-on-macos) for ad hoc signed builds.
-- **Ubuntu 24.04 or later on x86_64** In the download directory, run `sudo apt install ./WizTree-0.1.2-ubuntu-amd64.deb` and open WizTree from the applications menu.
+- **Ubuntu 24.04 or later on x86_64** In the download directory, run `sudo apt install ./WizTree-0.1.3-ubuntu-amd64.deb` and open WizTree from the applications menu.
 
 Desktop packages contain the app with its built-in scanner and documentation. The `disk-scan` command-line tool is for development and verification.
 

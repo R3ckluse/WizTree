@@ -48,7 +48,7 @@ Builds remap source paths and distribution packages omit debug symbols. ZIP arch
 
 Keep the third-party inventory and licenses in the package. Copyright holders appear in license notices for attribution. Their inclusion implies no affiliation. Components without a separate license file and MPL components include the original source archive and download location.
 
-Use `SHA256SUMS.txt` to check transfer integrity. A checksum does not authenticate the publisher. The **Build distribution packages** workflow uploads CI artifacts only. Check native results before publishing a release.
+Use `SHA256SUMS.txt` to check transfer integrity. A checksum does not authenticate the publisher. The **Build distribution packages** workflow normally creates CI artifacts only. To publish from `main`, wait for **Rust checks** to pass on that commit and select **Publish the verified English release** when starting the packaging workflow. The release job checks the commit, package reports and checksums for all four targets before publishing.
 
 ## Verify packages
 
@@ -65,7 +65,7 @@ Desktop packages omit the development CLI. The verification report identifies th
 The native DEB targets Ubuntu 24.04 or later on x86_64. The package manager handles runtime dependencies and desktop integration.
 
 ```sh
-sudo apt install ./WizTree-0.1.2-ubuntu-amd64.deb
+sudo apt install ./WizTree-0.1.3-ubuntu-amd64.deb
 ```
 
 Open WizTree from the applications menu or run `wiztree`. To upgrade, use the same install command with the new file name. To uninstall, run the following command.

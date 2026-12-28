@@ -1,6 +1,6 @@
 # Changelog
 
-## English fork · Unreleased
+## 0.1.3 · First English edition
 
 - Translate the interface, diagnostics, documentation and installer text into English.
 - Retain compatibility with Chinese CSV headers and Unicode file names.

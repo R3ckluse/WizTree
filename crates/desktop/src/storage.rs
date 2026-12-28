@@ -214,7 +214,9 @@ fn validate_header(document: &Document) -> io::Result<()> {
             .components()
             .any(|part| matches!(part, Component::ParentDir))
     {
-        return Err(invalid("Scan root must be absolute with no parent traversal"));
+        return Err(invalid(
+            "Scan root must be absolute with no parent traversal",
+        ));
     }
     if document.nodes.is_empty() {
         return Err(invalid("Snapshot has no root node"));
@@ -234,7 +236,9 @@ fn validate_name(name: &str) -> io::Result<()> {
     }
     let mut components = Path::new(name).components();
     if !matches!(components.next(), Some(Component::Normal(_))) || components.next().is_some() {
-        return Err(invalid("Expected a single file name without path traversal"));
+        return Err(invalid(
+            "Expected a single file name without path traversal",
+        ));
     }
     #[cfg(windows)]
     if name.contains(['/', '\\', ':']) {
@@ -344,7 +348,9 @@ fn csv_date(time: Option<SystemTime>) -> io::Result<String> {
                 (-seconds, 0)
             } else {
                 (
-                    -seconds.checked_add(1).ok_or_else(|| invalid("Date overflow"))?,
+                    -seconds
+                        .checked_add(1)
+                        .ok_or_else(|| invalid("Date overflow"))?,
                     1_000_000_000 - duration.subsec_nanos(),
                 )
             }
@@ -904,7 +910,9 @@ pub fn load_csv(path: &Path) -> io::Result<Snapshot> {
             }
             Some(value) if ["file", "\u{6587}\u{4ef6}"].contains(&value.as_str()) => {
                 if tail_directory || attribute_directory {
-                    return Err(invalid("CSV file type conflicts with path or directory flag"));
+                    return Err(invalid(
+                        "CSV file type conflicts with path or directory flag",
+                    ));
                 }
                 false
             }
@@ -1080,7 +1088,9 @@ fn csv_bytes(value: &str) -> io::Result<u64> {
     if value.is_empty() || !value.bytes().all(|byte| byte.is_ascii_digit()) {
         return Err(invalid(format!("Invalid CSV byte count: {value}")));
     }
-    value.parse().map_err(|_| invalid("CSV byte count overflow"))
+    value
+        .parse()
+        .map_err(|_| invalid("CSV byte count overflow"))
 }
 fn csv_directory_attribute(value: &str) -> io::Result<bool> {
     let value = value.trim();
