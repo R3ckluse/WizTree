@@ -86,11 +86,11 @@ impl DiskApp {
                 assert!(app.elevation_pending());
                 app.start_scan(cx);
                 assert!(app.job.is_none(), "duplicate scan started during UAC");
-                tx.send(Err("已取消管理员授权，原有结果已保留".into())).unwrap();
+                tx.send(Err("Elevation canceled. Results kept.".into())).unwrap();
                 app.poll_elevation(cx);
                 assert!(!app.elevation_pending());
                 assert!(Arc::ptr_eq(&original, &app.data.as_ref().unwrap().snapshot));
-                assert!(app.status.contains("取消管理员授权"));
+                assert!(app.status.contains("Elevation canceled"));
                 let (tx, rx) = mpsc::channel();
                 app.elevation_rx = Some(rx);
                 drop(tx);

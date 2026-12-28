@@ -199,7 +199,7 @@ mod tests {
     #[test]
     fn familiar_name_masks() {
         assert!(matches("report.csv", "*.csv"));
-        assert!(matches("汉字.txt", "??.txt"));
+        assert!(matches("\u{6c49}\u{5b57}.txt", "??.txt"));
         assert!(!matches("x.csv.zip", "*.csv"));
         assert!(matches("video.mov", "video"));
         assert!(matches("aabbcc", "a*b*c*"));

@@ -36,7 +36,7 @@ impl DiskApp {
                     app.expanded.insert(media);
                     app.path
                         .update(cx, |input, cx| input.set_value("Demo Disk", window, cx));
-                    app.status = "演示数据 · 不对应实际磁盘文件".into();
+                    app.status = "Demo data · No real files shown".into();
                     app.request_query(cx);
                 })
                 .unwrap();

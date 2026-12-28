@@ -159,7 +159,7 @@ impl DiskApp {
         let snapshot = data.snapshot.clone();
         let plan = interaction::mark_plan(&snapshot, &ids.into_iter().collect());
         if plan.roots.is_empty() {
-            self.status = "扫描根目录不能移到回收站，请选择具体文件或子目录".into();
+            self.status = "Select a file or subfolder. The scan root cannot go to Trash.".into();
             cx.notify();
             return;
         }
@@ -170,11 +170,11 @@ impl DiskApp {
             .collect::<Vec<_>>()
             .join("\n");
         let detail = format!(
-            "所选项目占用合计 {}，实际释放空间可能受硬链接等影响。\n\n{}",
+            "Selected items use {}. Hard links may reduce the space freed.\n\n{}",
             bytes(plan.allocated),
             paths
         );
-        let title = format!("将 {} 个项目移到系统回收站？", plan.roots.len());
+        let title = format!("Move selected items to Trash? ({} selected)", plan.roots.len());
         let owner = cx.weak_entity();
         self.cleanup_busy = true;
         // Keep confirmation in the owning GPUI window. Native macOS sheets can
@@ -195,8 +195,8 @@ impl DiskApp {
                 )
                 .width(px(520.))
                 .confirm()
-                .cancel_text("取消")
-                .ok_text("移到回收站")
+                .cancel_text("Cancel")
+                .ok_text("Move to Trash")
                 .ok_variant(ButtonVariant::Danger)
                 .on_ok(move |_, _, cx| {
                     let _ = confirm_owner.update(cx, |app, cx| {
@@ -225,13 +225,13 @@ impl DiskApp {
             .is_some_and(|data| Arc::ptr_eq(&data.snapshot, &snapshot))
         {
             self.cleanup_busy = false;
-            self.status = "扫描结果已更新，请重新选择项目".into();
+            self.status = "Results changed. Select the items again.".into();
             cx.notify();
             return;
         }
         let (tx, rx) = mpsc::channel();
         self.cleanup_rx = Some(rx);
-        self.status = "正在移到系统回收站…".into();
+        self.status = "Moving to Trash…".into();
         std::thread::spawn(move || {
             let mut report = CleanupReport {
                 snapshot: snapshot.clone(),
@@ -270,13 +270,13 @@ impl DiskApp {
                     self.update_table(cx);
                 }
                 self.status = format!(
-                    "已移到回收站 {} 项，失败 {} 项",
+                    "Moved to Trash: {} · Failed: {}",
                     report.succeeded.len(),
                     report.failed.len()
                 );
                 if let Some((id, error)) = report.failed.first() {
                     self.status.push_str(&format!(
-                        " · {}：{} · 请重新扫描",
+                        " · {}: {} · Scan again",
                         pretty_path(&report.snapshot.path(*id)),
                         error
                     ));
@@ -288,7 +288,7 @@ impl DiskApp {
             Some(Err(mpsc::TryRecvError::Disconnected)) => {
                 self.cleanup_busy = false;
                 self.cleanup_rx = None;
-                self.status = "回收站操作线程已停止，请重新扫描".into();
+                self.status = "Trash operation stopped. Scan again.".into();
                 cx.notify();
             }
             _ => {}

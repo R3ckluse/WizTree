@@ -42,7 +42,7 @@ impl DiskApp {
                     .w_full()
                     .disabled(scanning)
                     .label(if self.path.read(cx).value().is_empty() {
-                        "选择磁盘或输入路径".to_string()
+                        "Choose a drive or enter a path".to_string()
                     } else {
                         pretty_path(Path::new(self.path.read(cx).value().as_str()))
                     })
@@ -54,7 +54,7 @@ impl DiskApp {
             .child(
                 quiet_button("choose-folder", cx)
                     .icon(IconName::Folder)
-                    .label("文件夹…")
+                    .label("Folder…")
                     .disabled(scanning || self.folder_picker_open)
                     .on_click(cx.listener(|app, _, window, cx| app.choose(window, cx))),
             )
@@ -71,11 +71,11 @@ impl DiskApp {
                         IconName::Play
                     })
                     .label(if self.elevation_pending() {
-                        "授权中…"
+                        "UAC…"
                     } else if scanning {
-                        "停止"
+                        "Stop"
                     } else {
-                        "扫描"
+                        "Scan"
                     })
                     .disabled(self.elevation_pending() || self.cleanup_busy)
                     .on_click(cx.listener(|app, _, window, cx| {
@@ -96,9 +96,9 @@ impl DiskApp {
                         IconName::Moon
                     })
                     .tooltip(if self.dark {
-                        "切换为浅色外观"
+                        "Switch to light mode"
                     } else {
-                        "切换为深色外观"
+                        "Switch to dark mode"
                     })
                     .on_click(cx.listener(|app, _, window, cx| {
                         app.dark = !app.dark;
@@ -165,9 +165,9 @@ impl DiskApp {
         } else {
             bar = bar.child(div().text_color(cx.theme().muted_foreground).child(
                 if self.job.is_some() {
-                    "正在扫描所选文件夹…"
+                    "Scanning the selected folder…"
                 } else {
-                    "选择一个磁盘或文件夹开始分析"
+                    "Choose a drive or folder to start"
                 },
             ));
         }
@@ -218,8 +218,8 @@ impl DiskApp {
             .unwrap_or_else(|| "—".into());
         let free = volume.map(|v| bytes(v.free)).unwrap_or_else(|| "—".into());
         let free_label = volume
-            .map(|v| format!("磁盘可用 · 容量 {}", bytes(v.total)))
-            .unwrap_or_else(|| "磁盘可用".into());
+            .map(|v| format!("Free space · {} total", bytes(v.total)))
+            .unwrap_or_else(|| "Free space".into());
         let teal = rgb(if self.dark { 0x69c7b7 } else { 0x187f72 }).into();
         let violet = rgb(if self.dark { 0xb5a5e4 } else { 0x7865ab }).into();
         crate::appearance::panel(cx)
@@ -233,21 +233,21 @@ impl DiskApp {
             .flex_shrink_0()
             .child(crate::appearance::metric(
                 IconName::ChartPie,
-                "已分析占用",
+                "Space used",
                 occupied,
                 cx.theme().primary,
                 cx,
             ))
             .child(crate::appearance::metric(
                 IconName::FileText,
-                "文件",
+                "Files",
                 files,
                 cx.theme().primary,
                 cx,
             ))
             .child(crate::appearance::metric(
                 IconName::Folder,
-                "文件夹",
+                "Folders",
                 folders,
                 teal,
                 cx,
@@ -276,8 +276,8 @@ impl DiskApp {
                     .selected_index(usize::from(
                         self.mode == Mode::Files || self.is_filtered(cx),
                     ))
-                    .child(Tab::new().label("目录树"))
-                    .child(Tab::new().label("文件视图"))
+                    .child(Tab::new().label("Tree"))
+                    .child(Tab::new().label("Files"))
                     .on_click(cx.listener(|app, index, window, cx| {
                         if *index == 0 {
                             app.clear_filter(window, cx);
@@ -320,8 +320,8 @@ impl DiskApp {
                     .w(px(30.))
                     .h(px(30.))
                     .icon(IconName::PanelRight)
-                    .accessibility_label("侧栏")
-                    .tooltip("显示或隐藏侧栏")
+                    .accessibility_label("Sidebar")
+                    .tooltip("Toggle sidebar")
                     .on_click(cx.listener(|app, _, _, cx| {
                         app.show_types = !app.show_types;
                         cx.notify();
@@ -333,8 +333,8 @@ impl DiskApp {
                     .w(px(30.))
                     .h(px(30.))
                     .icon(IconName::LayoutDashboard)
-                    .accessibility_label("空间图")
-                    .tooltip("显示或隐藏空间图")
+                    .accessibility_label("Treemap")
+                    .tooltip("Toggle treemap")
                     .on_click(cx.listener(|app, _, _, cx| {
                         app.show_map = !app.show_map;
                         if app.show_map {
@@ -360,7 +360,7 @@ impl DiskApp {
                 Checkbox::new("match-paths")
                     .small()
                     .checked(self.match_paths)
-                    .label("匹配完整路径")
+                    .label("Full paths")
                     .on_click(cx.listener(|app, checked, _, cx| {
                         app.match_paths = *checked;
                         app.request_query(cx);
@@ -370,7 +370,7 @@ impl DiskApp {
                 Checkbox::new("include-folders")
                     .small()
                     .checked(self.include_folders)
-                    .label("包括文件夹")
+                    .label("Include folders")
                     .on_click(cx.listener(|app, checked, _, cx| {
                         app.include_folders = *checked;
                         app.request_query(cx);
@@ -380,7 +380,7 @@ impl DiskApp {
                 Checkbox::new("duplicate-names")
                     .small()
                     .checked(self.duplicates)
-                    .label("同名同大小候选")
+                    .label("Same name + size")
                     .on_click(cx.listener(|app, checked, _, cx| {
                         app.duplicates = *checked;
                         app.request_query(cx);
@@ -391,9 +391,9 @@ impl DiskApp {
                 quiet_button("result-limit", cx)
                     .compact()
                     .label(if self.limit == 0 {
-                        "结果：全部".to_string()
+                        "All results".to_string()
                     } else {
-                        format!("结果：{}", number(self.limit as u64))
+                        format!("Results: {}", number(self.limit as u64))
                     })
                     .on_click(cx.listener(|app, _, _, cx| {
                         app.limit = match app.limit {
@@ -409,16 +409,16 @@ impl DiskApp {
         if let Some(extension) = &self.extension {
             options = options.child(div().text_color(cx.theme().primary).child(
                 if extension.is_empty() {
-                    "筛选：无扩展名".to_string()
+                    "No extension".to_string()
                 } else {
-                    format!("筛选：.{extension}")
+                    format!(".{extension}")
                 },
             ));
         }
         options = options.child(
             quiet_button("clear-filters", cx)
                 .compact()
-                .label("清除筛选")
+                .label("Clear")
                 .disabled(!self.is_filtered(cx) && !self.match_paths && !self.include_folders)
                 .on_click(cx.listener(|app, _, window, cx| app.clear_filter(window, cx))),
         );
@@ -457,9 +457,9 @@ impl DiskApp {
                         )
                         .icon(IconName::Settings2)
                         .label(if active_options == 0 {
-                            "筛选条件".to_string()
+                            "Filters".to_string()
                         } else {
-                            format!("筛选条件 · {active_options}")
+                            format!("Filters · {active_options}")
                         })
                         .toggled(self.show_filter_options)
                         .on_click(cx.listener(|app, _, _, cx| {
@@ -480,7 +480,7 @@ impl DiskApp {
                             div()
                                 .text_xs()
                                 .text_color(cx.theme().muted_foreground)
-                                .child("排除"),
+                                .child("Exclude"),
                         )
                         .child(
                             div()
@@ -491,7 +491,7 @@ impl DiskApp {
                             div()
                                 .text_xs()
                                 .text_color(cx.theme().muted_foreground)
-                                .child("最小大小"),
+                                .child("Min. size"),
                         )
                         .child(
                             div()
@@ -600,20 +600,20 @@ impl Render for DiskApp {
             let progress = job.progress.snapshot();
             if progress.mft_records > 0 {
                 format!(
-                    "正在读取 NTFS 元数据 · {} 条记录 · {:.1} 秒 · Esc 停止",
+                    "Reading NTFS metadata · Records: {} · {:.1} s · Esc to stop",
                     number(progress.mft_records),
                     job.started.elapsed().as_secs_f64()
                 )
             } else {
                 format!(
-                    "正在扫描 · {} 文件 · {} 文件夹 · {:.1} 秒 · Esc 停止",
+                    "Scanning · Files: {} · Folders: {} · {:.1} s · Esc to stop",
                     number(progress.files),
                     number(progress.dirs),
                     job.started.elapsed().as_secs_f64()
                 )
             }
         } else if self.querying {
-            "正在筛选与排序…".to_string()
+            "Filtering and sorting…".to_string()
         } else {
             self.status.clone()
         };
@@ -673,7 +673,7 @@ impl Render for DiskApp {
                     .child(
                         div()
                             .text_color(cx.theme().muted_foreground)
-                            .child(format!("{} 项", number(self.rows.len() as u64))),
+                            .child(format!("Items: {}", number(self.rows.len() as u64))),
                     )
                     .child(
                         div()

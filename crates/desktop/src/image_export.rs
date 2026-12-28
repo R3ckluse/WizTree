@@ -34,17 +34,17 @@ pub fn save_png(
     if width == 0 || height == 0 || width > MAX_DIMENSION || height > MAX_DIMENSION {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            "PNG 尺寸必须在 1 到 8192 像素之间",
+            "PNG dimensions must be between 1 and 8192 pixels",
         ));
     }
     let node = snapshot
         .nodes
         .get(root)
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "导出目录不存在"))?;
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "Export folder missing"))?;
     if (if allocated { node.allocated } else { node.size }) == 0 {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            "所选目录没有可绘制的空间占用",
+            "No disk usage to plot for this folder",
         ));
     }
     let tiles =
@@ -52,7 +52,7 @@ pub fn save_png(
     let len = (width as usize)
         .checked_mul(height as usize)
         .and_then(|n| n.checked_mul(3))
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "PNG 尺寸溢出"))?;
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "PNG dimensions overflow"))?;
     let mut pixels = Vec::new();
     pixels.try_reserve_exact(len).map_err(io::Error::other)?;
     pixels.resize(len, 255);

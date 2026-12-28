@@ -1,13 +1,15 @@
-# 平台实现与支持状态
+# Platform support
 
-| 平台 | 目录扫描 | 当前验证 |
+The table records upstream 0.1.2 results. The English fork needs its own native validation.
+
+| Platform | Directory scan | Upstream checks |
 | --- | --- | --- |
-| Windows x64 | 精简目录批量元数据；可通过 UAC 启用整盘或文件夹 MFT（实验选项） | 工作区测试和桌面运行通过 |
-| macOS Apple Silicon / Intel | getattrlistbulk，按返回属性解码；不支持时回退 POSIX | 两种架构原生测试与 DMG 检查通过；Apple Silicon 原生交互检查通过 |
-| Ubuntu 24.04+ x64（DEB） | 缓冲 readdir 与相对目录句柄的 fstatat | 原生测试、Xvfb 桌面交互、安装包运行及 WSLg 启动通过 |
+| Windows x64 | Batched directory metadata. Experimental MFT for drives or folders with UAC on demand. | Workspace tests and desktop launch passed. |
+| macOS, Apple Silicon and Intel | Decode returned attributes from `getattrlistbulk` with a POSIX fallback. | Native tests and DMG checks passed on both architectures. Apple Silicon also passed interaction checks. |
+| Ubuntu 24.04+ x64 (DEB) | Buffered `readdir` with `fstatat` relative to a directory handle. | Native tests, Xvfb interactions, packaged execution and WSLg launch passed. |
 
-树结构、查询、进度和 UI 共用；系统元数据读取分平台实现。MFT 菜单仅在 Windows 展示。普通符号链接、Windows 重解析点及特殊设备跳过，读取错误计数并保留有限样本。
+The platforms share tree construction, queries, progress reporting and the interface. Each backend reads metadata through native APIs. Only Windows displays the MFT option. The scanner skips symbolic links, Windows reparse points and special devices. It counts read errors and keeps a limited sample.
 
-Linux/POSIX 后备用分配块数计算占用。macOS 的逻辑大小对应数据叉，分配量包含文件叉。硬链接、APFS 克隆与快照、Btrfs reflink 等共享空间不能简单累加为实际可回收量。当前不提供一致性快照或整棵目录树的无竞争保证。
+Linux and the POSIX fallback use allocated blocks to estimate disk usage. On macOS, logical size measures the data fork while allocated space includes file forks. Hard links, APFS clones and snapshots or Btrfs reflinks can share blocks. Adding allocations can overstate recoverable space. A live scan cannot guarantee a consistent point-in-time view as files change.
 
-macOS 读取受系统文件访问权限约束；Linux、Windows 读取也遵守当前用户权限。应用不依赖系统索引数据库，不读取普通文件内容进行磁盘占用分析。
+The scanner follows the current user's file permissions, including macOS privacy controls. It relies on no system indexing database and reads no regular file contents for space analysis.

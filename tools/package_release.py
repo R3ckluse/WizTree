@@ -102,11 +102,11 @@ def app_bundle(stage, binary_dir, arch):
         "CFBundleName":"WizTree","CFBundleDisplayName":"WizTree","CFBundleExecutable":"WizTree",
         "CFBundleIdentifier":"app.wiztree.desktop","CFBundlePackageType":"APPL","CFBundleInfoDictionaryVersion":"6.0",
         "CFBundleShortVersionString":VERSION,"CFBundleVersion":VERSION,"CFBundleIconFile":"WizTree.icns",
-        "CFBundleDevelopmentRegion":"zh_CN","LSMinimumSystemVersion":"14.0","NSHighResolutionCapable":True,
+        "CFBundleDevelopmentRegion":"en","LSMinimumSystemVersion":"14.0","NSHighResolutionCapable":True,
         "NSSupportsAutomaticGraphicsSwitching":True,"NSHumanReadableCopyright":"WizTree contributors",
     }
     for key in ["NSDesktopFolderUsageDescription","NSDocumentsFolderUsageDescription","NSDownloadsFolderUsageDescription","NSRemovableVolumesUsageDescription","NSNetworkVolumesUsageDescription"]:
-        plist[key]="分析您选择的文件夹的磁盘占用情况。"
+        plist[key]="WizTree reads file metadata to analyze disk usage in the folder you select."
     (contents/"Info.plist").write_bytes(plistlib.dumps(plist,sort_keys=True))
     common_docs(resources)
     notices(resources,"aarch64-apple-darwin" if arch=="arm64" else "x86_64-apple-darwin")
@@ -126,7 +126,15 @@ def package_macos(stage, out, binary_dir, arch):
     volume=stage/"dmg-volume";volume.mkdir()
     shutil.move(str(app),volume/"WizTree.app")
     (volume/"Applications").symlink_to("/Applications",target_is_directory=True)
-    (volume/"安装说明.txt").write_text("将 WizTree.app 拖入 Applications（应用程序），然后从启动台打开 WizTree。\n当前版本尚未经过 Apple 公证。确认下载来源与校验值后，如需解除此应用的隔离标记，可在终端执行：\nxattr -dr com.apple.quarantine \"/Applications/WizTree.app\"\n也可在系统设置 → 隐私与安全性中选择仍要打开。\n",encoding="utf-8")
+    (volume/"Installation.txt").write_text(
+        "Drag WizTree.app to Applications, then open it from Launchpad.\n"
+        "This build has not been notarized by Apple. Verify the download source "
+        "and checksum before proceeding. If you trust this copy, choose Open Anyway "
+        "in System Settings > Privacy & Security. Alternatively, remove the quarantine "
+        "flag for this app only in Terminal with the following command.\n"
+        'xattr -dr com.apple.quarantine "/Applications/WizTree.app"\n',
+        encoding="utf-8",
+    )
     output=out/f"WizTree-{VERSION}-macos-{arch}.dmg"
     subprocess.run(["hdiutil","create","-volname","WizTree","-srcfolder",str(volume),"-ov","-format","UDZO",str(output)],check=True)
     subprocess.run(["hdiutil","verify",str(output)],check=True)
@@ -161,7 +169,7 @@ def package_linux(stage, out, binary_dir, arch):
     launcher = tree / "usr/share/applications/app.wiztree.desktop.desktop"
     launcher.parent.mkdir(parents=True)
     launcher.write_text("[Desktop Entry]\nType=Application\nName=WizTree\n"
-                        "Comment=Analyze disk space\nComment[zh_CN]=分析磁盘空间占用\n"
+                        "Comment=Analyze disk space\n"
                         "Exec=wiztree\nTryExec=wiztree\nIcon=app.wiztree.desktop\n"
                         "Terminal=false\nCategories=System;Utility;\n"
                         "StartupWMClass=app.wiztree.desktop\n", encoding="utf-8")
@@ -191,7 +199,7 @@ def package_linux(stage, out, binary_dir, arch):
         f"Architecture: {deb_arch}\nMaintainer: WizTree contributors <contributors@wiztree.invalid>\n"
         f"Installed-Size: {installed_size}\nDepends: {', '.join(dependencies)}\n"
         "Recommends: xdg-desktop-portal, xdg-utils\n"
-        "Homepage: https://github.com/eyotang/WizTree\n"
+        "Homepage: https://github.com/Minder-Werk/WizTree\n"
         "Description: Native disk space analyzer\n"
         " Explore disk usage with a directory tree, file search and a treemap.\n",
         encoding="utf-8")

@@ -53,12 +53,12 @@ fn native_matches_metadata_sparse_hardlinks_and_skips_links_special_files() {
     use std::{fs::File, os::unix::fs::MetadataExt};
     let root = Fixture::new();
     fs::create_dir(root.0.join("nested")).unwrap();
-    fs::write(root.0.join("中文 file"), b"abc").unwrap();
+    fs::write(root.0.join("\u{4e2d}\u{6587} file"), b"abc").unwrap();
     fs::write(root.0.join("empty"), []).unwrap();
     let sparse = File::create(root.0.join("sparse")).unwrap();
     sparse.set_len(8 * 1024 * 1024).unwrap();
     drop(sparse);
-    fs::hard_link(root.0.join("中文 file"), root.0.join("hardlink")).unwrap();
+    fs::hard_link(root.0.join("\u{4e2d}\u{6587} file"), root.0.join("hardlink")).unwrap();
     symlink(&root.0, root.0.join("loop")).unwrap();
     let fifo = CString::new(root.0.join("pipe").as_os_str().as_bytes()).unwrap();
     // SAFETY: terminated path, creates only a FIFO in this owned fixture.

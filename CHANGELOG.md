@@ -1,37 +1,41 @@
-# 版本记录
+# Changelog
 
-## 0.1.2 · 2026-10-15
+## English fork · Unreleased
 
-- Windows 目录扫描改用精简的 FILE_FULL_DIR_INFO，避免为不需要的文件 ID 和短文件名额外读取元数据。
-- MFT 模式支持所选文件夹；普通权限窗口按需通过 UAC 新开管理员窗口扫描，取消授权保留结果。
-- 记住 MFT 模式选择，管理员窗口在标题中显示身份。
-- 授权期间阻止重复扫描和清理；校验目标为本地 NTFS 目录，正确转义中文、空格及末尾反斜杠。
-- 本地扫描诊断增加程序版本、目标目录、请求模式和权限状态，便于区分现场问题与复测条件。
-- 本轮未做清空系统缓存的性能对照；热缓存复测不代表首次扫描速度。
+- Translate the interface, diagnostics, documentation and installer text into English.
+- Retain compatibility with Chinese CSV headers and Unicode file names.
+- Use the built-in demo data for the English treemap illustration.
 
-## 0.1.1 · 2026-10-15
+## 0.1.2 · 2026-10-15 (upstream)
 
-- Ubuntu 改为标准 DEB，通过 apt 安装、升级与卸载，自动处理依赖和应用入口。
-- Windows 可执行文件嵌入应用图标，统一 macOS、Ubuntu 与主界面的品牌标识。
-- 用户安装包移除开发用 disk-scan，主程序继续使用内置扫描引擎。
-- macOS 发布说明与 DMG 内说明补充针对单个应用的 xattr 命令。
-- 增加 Windows 图标资源及 Ubuntu 包管理器安装、重装、卸载检查。
-- 扫描算法与性能实现保持不变。
+- Windows directory scans use the smaller `FILE_FULL_DIR_INFO` structure to skip unused file IDs and DOS short names.
+- MFT mode supports selected folders. A standard window can request elevation through UAC and scan in a new administrator window. Canceling keeps the existing results.
+- Remember the MFT preference and identify elevated windows in the title bar.
+- Block repeated scans and cleanup while authorization is pending. Validate the target as a local NTFS directory and quote Chinese characters, spaces and trailing backslashes correctly.
+- Include the app version, target folder, requested mode and privileges in local scan diagnostics.
+- The repeat measurements used a warm cache. No comparison with cleared system caches was performed.
 
-## 0.1.0 · 2026-10-15
+## 0.1.1 · 2026-10-15 (upstream)
 
-- 清理确认使用随主窗口销毁的统一组件，修复 macOS 带确认框关闭后无法退出。
+- Switch Ubuntu to a standard DEB. APT handles installation, upgrades, removal, dependencies and desktop integration.
+- Embed the app icon in the Windows executable and use the same branding on macOS, Ubuntu and the main window.
+- Exclude the development CLI from desktop packages. The app still uses the built-in scanner.
+- Document the app-specific macOS quarantine command in the release notes and DMG.
+- Verify Windows icon resources and test Ubuntu installation, reinstallation and removal through the package manager.
+- Leave scan algorithms and performance code unchanged.
 
-- 统一浅深色界面、分段切换、轻量选中态和可展开筛选。
-- README 提供不含本机信息的原生演示截图。
-- 安装包增加解包运行与统计核对；macOS 挂载检查应用结构，Linux 验证隔离用户安装。
-- 修复跨平台测试中的目录组件匹配，并适配当前 Rust 检查规则。
+## 0.1.0 · 2026-10-15 (upstream)
 
-- 分平台原生扫描后端与可取消的后台扫描。
-- 目录树、文件搜索、类型统计及分层空间图。
-- 详情侧栏、浏览历史、跨目录标记与清理前复核。
-- 新扫描清空旧结果；异步目录选择避免原生弹窗重入问题。
-- CSV 导入/导出、快照保存/加载及空间图 PNG 导出。
-- 发布构建路径重映射、独立源码打包、许可证与隐私检查。
+- Tie cleanup confirmation to the main window lifetime. This fixes a macOS exit issue when closing the window with confirmation open.
+- Unify light and dark themes, segmented controls, selection feedback and collapsible filters.
+- Add a native demo screenshot using fictional data to the upstream README.
+- Check extracted packages and scan totals. Inspect the mounted macOS app and test an isolated Linux installation.
+- Fix directory component matching in cross-platform tests and update checks for current Rust lint rules.
+- Add native scanning backends and cancellable background scans.
+- Provide a folder tree, file search, type statistics and a hierarchical treemap.
+- Add a details sidebar, navigation history, marks across folders and review before cleanup.
+- Clear stale results on a new scan and use asynchronous folder selection to avoid reentering native dialogs.
+- Support CSV import and export, saved snapshots and PNG treemap export.
+- Remap build paths, package source separately and check licenses and privacy.
 
-验证范围：Windows 本机与三端 CI 覆盖扫描、查询和原生桌面交互。MFT 保留实验选项；共享空间合计不等于可回收量。macOS 安装包使用 ad-hoc 签名，尚未经过 Apple 公证。
+Upstream tested scanning, queries and desktop interactions on Windows and in CI across all three platforms. MFT is experimental. Shared storage affects recoverable space. The macOS package was signed ad hoc and was not notarized by Apple.

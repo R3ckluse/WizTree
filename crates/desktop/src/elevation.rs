@@ -354,7 +354,7 @@ mod tests {
     fn native_windows_parser_round_trips_scan_paths() {
         for path in [
             r"D:\source",
-            r"D:\space and 中文\📁\",
+            r"D:\space and Unicode é\📁\",
             r"D:\",
             r"\\server\share\space folder\",
             r"\\?\D:\long folder\",

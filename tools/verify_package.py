@@ -32,12 +32,12 @@ def same_binary(packaged, built):
 
 def verify_scanner(scanner, work):
     fixture = work / "sample disk"
-    (fixture / "目录 space" / "nested").mkdir(parents=True)
+    (fixture / "Folder with spaces" / "nested").mkdir(parents=True)
     (fixture / "empty").mkdir()
     expected = {}
     for index in range(2051):
         expected[f"entry-{index}.bin"] = index % 23
-    expected.update({"目录 space/中文.csv": 17, "目录 space/nested/comma,name": 31,
+    expected.update({"Folder with spaces/\u4e2d\u6587.csv": 17, "Folder with spaces/nested/comma,name": 31,
                      "zero": 0, "without-extension": 7})
     for relative, size in expected.items():
         (fixture / relative).write_bytes(b"x" * size)
@@ -46,7 +46,7 @@ def verify_scanner(scanner, work):
         outside.mkdir()
         (outside / "excluded").write_bytes(b"x" * 255)
         (fixture / "external-link").symlink_to(outside, target_is_directory=True)
-        (fixture / "目录 space" / "loop").symlink_to(fixture, target_is_directory=True)
+        (fixture / "Folder with spaces" / "loop").symlink_to(fixture, target_is_directory=True)
     previous = None
     for workers in (1, 4):
         output = work / f"scan-{workers}.csv"

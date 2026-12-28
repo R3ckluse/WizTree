@@ -20,11 +20,11 @@ fn invalid(message: impl Into<String>) -> io::Error {
 fn unicode<'a>(value: &'a OsStr, field: &str) -> io::Result<&'a str> {
     let value = value.to_str().ok_or_else(|| {
         invalid(format!(
-            "{field} 包含非 Unicode 字符，无法无损写入 JSON/CSV"
+            "{field} contains non-Unicode data that JSON/CSV cannot preserve"
         ))
     })?;
     if value.contains('\0') {
-        return Err(invalid(format!("{field} 包含 NUL 字符")));
+        return Err(invalid(format!("{field} contains a NUL character")));
     }
     Ok(value)
 }
@@ -43,7 +43,7 @@ impl StoredDuration {
     }
     fn duration(&self) -> io::Result<Duration> {
         if self.nanos >= 1_000_000_000 {
-            return Err(invalid("无效的纳秒字段"));
+            return Err(invalid("Invalid nanosecond field"));
         }
         Ok(Duration::new(self.seconds, self.nanos))
     }
@@ -78,7 +78,7 @@ impl StoredTime {
         } else {
             UNIX_EPOCH.checked_add(duration)
         }
-        .ok_or_else(|| invalid("修改时间超出平台支持范围"))
+        .ok_or_else(|| invalid("Modification time out of range for this platform"))
     }
 }
 #[derive(Serialize, Deserialize)]
@@ -119,14 +119,14 @@ struct Document {
     issues: Vec<StoredIssue>,
 }
 fn document(snapshot: &Snapshot) -> io::Result<Document> {
-    let root = unicode(snapshot.root.as_os_str(), "根路径")?.to_owned();
+    let root = unicode(snapshot.root.as_os_str(), "Root path")?.to_owned();
     let nodes = snapshot
         .nodes
         .iter()
         .map(|node| {
             Ok(StoredNode {
                 parent: node.parent,
-                name: unicode(&node.name, "文件名")?.to_owned(),
+                name: unicode(&node.name, "File name")?.to_owned(),
                 is_dir: node.is_dir,
                 size: node.size,
                 allocated: node.allocated,
@@ -139,7 +139,7 @@ fn document(snapshot: &Snapshot) -> io::Result<Document> {
         .iter()
         .map(|issue| {
             Ok(StoredIssue {
-                path: unicode(issue.path.as_os_str(), "错误路径")?.to_owned(),
+                path: unicode(issue.path.as_os_str(), "Error path")?.to_owned(),
                 message: issue.message.clone(),
             })
         })
@@ -182,14 +182,14 @@ fn read_limited(path: &Path, limit: u64) -> io::Result<Vec<u8>> {
     let size = file.metadata()?.len();
     if size > limit {
         return Err(invalid(format!(
-            "文件超过读取上限（{} MiB）",
+            "File exceeds the read limit ({} MiB)",
             limit / (1024 * 1024)
         )));
     }
     let mut bytes = Vec::with_capacity((size as usize).min(16 * 1024 * 1024));
     file.take(limit + 1).read_to_end(&mut bytes)?;
     if bytes.len() as u64 > limit {
-        return Err(invalid("读取期间文件增长并超过大小上限"));
+        return Err(invalid("File grew beyond the size limit while reading"));
     }
     Ok(bytes)
 }
@@ -203,7 +203,7 @@ pub fn load(path: &Path) -> io::Result<Snapshot> {
 fn validate_header(document: &Document) -> io::Result<()> {
     if document.version != VERSION {
         return Err(invalid(format!(
-            "不支持的扫描文档版本：{}",
+            "Unsupported snapshot version: {}",
             document.version
         )));
     }
@@ -214,31 +214,31 @@ fn validate_header(document: &Document) -> io::Result<()> {
             .components()
             .any(|part| matches!(part, Component::ParentDir))
     {
-        return Err(invalid("扫描根路径必须是没有父目录跳转的绝对路径"));
+        return Err(invalid("Scan root must be absolute with no parent traversal"));
     }
     if document.nodes.is_empty() {
-        return Err(invalid("扫描文档缺少根节点"));
+        return Err(invalid("Snapshot has no root node"));
     }
     if document.nodes[0].parent.is_some() {
-        return Err(invalid("节点 0 必须是唯一根节点"));
+        return Err(invalid("Node 0 must be the only root"));
     }
     if document.issues.len() > 128 || document.issues.len() as u64 > document.errors {
-        return Err(invalid("错误样本与错误总数不一致"));
+        return Err(invalid("Error samples do not match the error count"));
     }
     document.elapsed.duration()?;
     Ok(())
 }
 fn validate_name(name: &str) -> io::Result<()> {
     if name.is_empty() || name.contains('\0') || name.contains('/') {
-        return Err(invalid("文件名为空或包含 NUL"));
+        return Err(invalid("File name is empty or contains NUL or a slash"));
     }
     let mut components = Path::new(name).components();
     if !matches!(components.next(), Some(Component::Normal(_))) || components.next().is_some() {
-        return Err(invalid("非根节点名称必须是单个文件名，不能包含目录跳转"));
+        return Err(invalid("Expected a single file name without path traversal"));
     }
     #[cfg(windows)]
     if name.contains(['/', '\\', ':']) {
-        return Err(invalid("Windows 文件名不能包含分隔符或数据流冒号"));
+        return Err(invalid("Windows names cannot include separators or colons"));
     }
     Ok(())
 }
@@ -252,13 +252,13 @@ fn restore(document: Document) -> io::Result<Snapshot> {
             validate_name(&stored.name)?;
             let parent = stored
                 .parent
-                .ok_or_else(|| invalid("只有节点 0 可以没有父节点"))?;
+                .ok_or_else(|| invalid("Only node 0 may lack a parent"))?;
             if parent >= id || !nodes[parent].is_dir {
-                return Err(invalid("父节点必须在当前节点之前，且必须为目录"));
+                return Err(invalid("Parent must be a directory preceding this node"));
             }
             nodes[parent].children.push(id);
         } else if stored.name.contains('\0') {
-            return Err(invalid("根节点名称包含 NUL"));
+            return Err(invalid("Root name contains NUL"));
         }
         let (size, allocated) = if stored.is_dir {
             dirs += 1;
@@ -283,26 +283,26 @@ fn restore(document: Document) -> io::Result<Snapshot> {
         nodes[parent].size = nodes[parent]
             .size
             .checked_add(nodes[id].size)
-            .ok_or_else(|| invalid("逻辑大小汇总溢出"))?;
+            .ok_or_else(|| invalid("Logical size overflow"))?;
         nodes[parent].allocated = nodes[parent]
             .allocated
             .checked_add(nodes[id].allocated)
-            .ok_or_else(|| invalid("分配空间汇总溢出"))?;
+            .ok_or_else(|| invalid("Allocated size overflow"))?;
     }
     for (id, size, allocated) in claimed_directories {
         if nodes[id].size != size || nodes[id].allocated != allocated {
-            return Err(invalid("目录大小与文件汇总不一致，文档可能被修改"));
+            return Err(invalid("Folder size mismatch. Snapshot may have changed."));
         }
     }
     if files != document.files || dirs != document.dirs {
-        return Err(invalid("文件/目录总数与节点数据不一致"));
+        return Err(invalid("File or folder count does not match the nodes"));
     }
     let issues = document
         .issues
         .into_iter()
         .map(|issue| {
             if issue.path.contains('\0') {
-                Err(invalid("错误路径包含 NUL"))
+                Err(invalid("Error path contains NUL"))
             } else {
                 Ok(ScanIssue {
                     path: issue.path.into(),
@@ -333,18 +333,18 @@ fn csv_date(time: Option<SystemTime>) -> io::Result<String> {
     };
     let (seconds, nanos) = match time.duration_since(UNIX_EPOCH) {
         Ok(value) => (
-            i64::try_from(value.as_secs()).map_err(|_| invalid("日期超出 CSV 支持范围"))?,
+            i64::try_from(value.as_secs()).map_err(|_| invalid("Date outside CSV range"))?,
             value.subsec_nanos(),
         ),
         Err(error) => {
             let duration = error.duration();
             let seconds =
-                i64::try_from(duration.as_secs()).map_err(|_| invalid("日期超出 CSV 支持范围"))?;
+                i64::try_from(duration.as_secs()).map_err(|_| invalid("Date outside CSV range"))?;
             if duration.subsec_nanos() == 0 {
                 (-seconds, 0)
             } else {
                 (
-                    -seconds.checked_add(1).ok_or_else(|| invalid("日期溢出"))?,
+                    -seconds.checked_add(1).ok_or_else(|| invalid("Date overflow"))?,
                     1_000_000_000 - duration.subsec_nanos(),
                 )
             }
@@ -352,7 +352,7 @@ fn csv_date(time: Option<SystemTime>) -> io::Result<String> {
     };
     DateTime::<Utc>::from_timestamp(seconds, nanos)
         .map(|date| date.to_rfc3339_opts(SecondsFormat::AutoSi, true))
-        .ok_or_else(|| invalid("日期超出 CSV 支持范围"))
+        .ok_or_else(|| invalid("Date outside CSV range"))
 }
 fn csv_field(value: &str) -> String {
     format!("\"{}\"", value.replace('"', "\"\""))
@@ -363,7 +363,7 @@ pub fn export_csv(snapshot: &Snapshot, ids: Option<&[usize]>, path: &Path) -> io
     if let Some(ids) = ids
         && ids.iter().any(|id| *id >= snapshot.nodes.len())
     {
-        return Err(invalid("CSV 选择包含无效节点编号"));
+        return Err(invalid("Invalid node ID in CSV selection"));
     }
     atomic_write(path, |file| {
         let mut writer = BufWriter::new(file);
@@ -371,7 +371,7 @@ pub fn export_csv(snapshot: &Snapshot, ids: Option<&[usize]>, path: &Path) -> io
         let mut row = |id: usize| -> io::Result<()> {
             let node = &snapshot.nodes[id];
             let full_path = snapshot.path(id);
-            let full_path = unicode(full_path.as_os_str(), "文件路径")?;
+            let full_path = unicode(full_path.as_os_str(), "File path")?;
             writeln!(
                 writer,
                 "{},{},{},{},{}",
@@ -402,7 +402,7 @@ struct LimitedWriter<W> {
 impl<W: Write> Write for LimitedWriter<W> {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
         if bytes.len() as u64 > self.limit.saturating_sub(self.written) {
-            return Err(invalid("文档超过写入大小上限"));
+            return Err(invalid("Snapshot exceeds the write limit"));
         }
         let count = self.inner.write(bytes)?;
         self.written += count as u64;
@@ -416,7 +416,7 @@ fn atomic_write(path: &Path, write: impl FnOnce(&mut File) -> io::Result<()>) ->
     static SERIAL: AtomicU64 = AtomicU64::new(0);
     let file_name = path
         .file_name()
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "保存路径没有文件名"))?;
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "Missing file name"))?;
     let parent = path
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
@@ -447,7 +447,7 @@ fn atomic_write(path: &Path, write: impl FnOnce(&mut File) -> io::Result<()>) ->
         }
     }
     let (temporary, mut file) = temporary
-        .ok_or_else(|| io::Error::new(io::ErrorKind::AlreadyExists, "无法分配临时保存文件"))?;
+        .ok_or_else(|| io::Error::new(io::ErrorKind::AlreadyExists, "Cannot create temp file"))?;
     let result = write(&mut file).and_then(|_| file.sync_all());
     drop(file);
     if let Err(error) = result {
@@ -474,7 +474,7 @@ fn replace(temporary: &Path, destination: &Path) -> io::Result<()> {
         .chain(Some(0))
         .collect();
     if source[..source.len() - 1].contains(&0) || target[..target.len() - 1].contains(&0) {
-        return Err(invalid("保存路径包含 NUL"));
+        return Err(invalid("Save path contains NUL"));
     }
     // SAFETY: both strings are NUL terminated and remain valid for this
     // synchronous same-directory replacement. No cross-volume copy is enabled.
@@ -510,7 +510,7 @@ fn preferences_path() -> io::Result<PathBuf> {
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")));
     base.map(|base| base.join("WizTreeModern/preferences.json"))
-        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "无法确定偏好设置目录"))
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "Preferences folder not found"))
 }
 fn read_preferences(path: &Path) -> io::Result<Preferences> {
     let bytes = read_limited(path, MAX_PREFERENCES_BYTES)?;
@@ -518,7 +518,7 @@ fn read_preferences(path: &Path) -> io::Result<Preferences> {
     let mut seen = HashSet::new();
     preferences.recent.retain(|path| {
         path.is_absolute()
-            && unicode(path.as_os_str(), "最近路径").is_ok()
+            && unicode(path.as_os_str(), "Recent path").is_ok()
             && seen.insert(path.clone())
     });
     preferences.recent.truncate(20);
@@ -595,7 +595,7 @@ pub fn load_preferences() -> Preferences {
 }
 fn write_preferences(preferences: &Preferences, path: &Path) -> io::Result<()> {
     for path in &preferences.recent {
-        unicode(path.as_os_str(), "最近路径")?;
+        unicode(path.as_os_str(), "Recent path")?;
     }
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
@@ -787,7 +787,7 @@ mod tests {
         let path = fixture.0.join("keep.wtree.json");
         fs::write(&path, b"keep").unwrap();
         let error = save(&snapshot, &path).unwrap_err();
-        assert!(error.to_string().contains("非 Unicode"));
+        assert!(error.to_string().contains("non-Unicode"));
         assert_eq!(fs::read(path).unwrap(), b"keep");
     }
     #[cfg(unix)]
@@ -861,7 +861,7 @@ mod tests {
 pub fn load_csv(path: &Path) -> io::Result<Snapshot> {
     let bytes = read_limited(path, MAX_DOCUMENT_BYTES)?;
     let text = std::str::from_utf8(&bytes)
-        .map_err(|_| invalid("CSV 必须使用 UTF-8 编码；不支持的编码请先转换"))?;
+        .map_err(|_| invalid("CSV must use UTF-8. Convert the file before importing."))?;
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let (offset, columns) = csv_header(text)?;
     let mut cursor = offset;
@@ -874,7 +874,7 @@ pub fn load_csv(path: &Path) -> io::Result<Snapshot> {
         let field = |index: usize| {
             row.get(index)
                 .map(String::as_str)
-                .ok_or_else(|| invalid("CSV 数据行缺少必要列"))
+                .ok_or_else(|| invalid("Required CSV column missing"))
         };
         let raw_path = field(columns.path)?;
         let entry_path = csv_absolute_path(raw_path)?;
@@ -891,18 +891,25 @@ pub fn load_csv(path: &Path) -> io::Result<Snapshot> {
             .map(|value| value.trim().to_lowercase())
         {
             Some(value)
-                if ["directory", "dir", "folder", "目录", "文件夹"].contains(&value.as_str()) =>
+                if [
+                    "directory",
+                    "dir",
+                    "folder",
+                    "\u{76ee}\u{5f55}",
+                    "\u{6587}\u{4ef6}\u{5939}",
+                ]
+                .contains(&value.as_str()) =>
             {
                 true
             }
-            Some(value) if ["file", "文件"].contains(&value.as_str()) => {
+            Some(value) if ["file", "\u{6587}\u{4ef6}"].contains(&value.as_str()) => {
                 if tail_directory || attribute_directory {
-                    return Err(invalid("CSV 文件类型与路径/目录属性冲突"));
+                    return Err(invalid("CSV file type conflicts with path or directory flag"));
                 }
                 false
             }
             Some(value) if !value.is_empty() => {
-                return Err(invalid(format!("不支持的 CSV 文件类型：{value}")));
+                return Err(invalid(format!("Unsupported CSV file type: {value}")));
             }
             _ => tail_directory || attribute_directory,
         };
@@ -930,7 +937,7 @@ pub fn load_csv(path: &Path) -> io::Result<Snapshot> {
         });
     }
     if entries.is_empty() {
-        return Err(invalid("CSV 没有文件或目录数据"));
+        return Err(invalid("No files or folders in CSV"));
     }
     csv_snapshot(entries)
 }
@@ -942,6 +949,7 @@ struct CsvColumns {
     attributes: Option<usize>,
     kind: Option<usize>,
 }
+// Keep the localized aliases used by legacy Chinese WizTree exports.
 fn csv_column_name(value: &str) -> String {
     value
         .trim()
@@ -968,12 +976,24 @@ fn csv_header(text: &str) -> io::Result<(usize, CsvColumns)> {
                     "path",
                     "filename",
                     "filepath",
-                    "文件名",
-                    "文件名称",
-                    "文件路径",
+                    "\u{6587}\u{4ef6}\u{540d}",
+                    "\u{6587}\u{4ef6}\u{540d}\u{79f0}",
+                    "\u{6587}\u{4ef6}\u{8def}\u{5f84}",
                 ]),
-                find(&["size", "logical", "logicalsize", "大小", "逻辑大小"]),
-                find(&["allocated", "allocatedsize", "分配", "分配大小", "占用空间"]),
+                find(&[
+                    "size",
+                    "logical",
+                    "logicalsize",
+                    "\u{5927}\u{5c0f}",
+                    "\u{903b}\u{8f91}\u{5927}\u{5c0f}",
+                ]),
+                find(&[
+                    "allocated",
+                    "allocatedsize",
+                    "\u{5206}\u{914d}",
+                    "\u{5206}\u{914d}\u{5927}\u{5c0f}",
+                    "\u{5360}\u{7528}\u{7a7a}\u{95f4}",
+                ]),
             ) {
                 return Ok((
                     offset,
@@ -985,12 +1005,12 @@ fn csv_header(text: &str) -> io::Result<(usize, CsvColumns)> {
                             "modified",
                             "modifiedutc",
                             "lastmodified",
-                            "修改时间",
-                            "修改日期",
-                            "最近修改时间",
+                            "\u{4fee}\u{6539}\u{65f6}\u{95f4}",
+                            "\u{4fee}\u{6539}\u{65e5}\u{671f}",
+                            "\u{6700}\u{8fd1}\u{4fee}\u{6539}\u{65f6}\u{95f4}",
                         ]),
-                        attributes: find(&["attributes", "属性"]),
-                        kind: find(&["type", "类型", "类别"]),
+                        attributes: find(&["attributes", "\u{5c5e}\u{6027}"]),
+                        kind: find(&["type", "\u{7c7b}\u{578b}", "\u{7c7b}\u{522b}"]),
                     },
                 ));
             }
@@ -998,7 +1018,7 @@ fn csv_header(text: &str) -> io::Result<(usize, CsvColumns)> {
         offset += line.len();
     }
     Err(invalid(
-        "无法识别 CSV 表头：需要路径/File Name/文件名称、大小和分配列",
+        "Missing CSV columns. Expected Path or File Name, Size and Allocated.",
     ))
 }
 /// RFC 4180-style state machine. Delimiters and line endings inside quoted
@@ -1031,36 +1051,36 @@ fn csv_record(input: &[u8], cursor: &mut usize) -> io::Result<Option<Vec<String>
         if byte == b',' {
             fields.push(
                 String::from_utf8(std::mem::take(&mut field))
-                    .map_err(|_| invalid("CSV 字段不是 UTF-8"))?,
+                    .map_err(|_| invalid("CSV field is not UTF-8"))?,
             );
             state = 0;
         } else if byte == b'\r' || byte == b'\n' {
             if byte == b'\r' && input.get(*cursor) == Some(&b'\n') {
                 *cursor += 1;
             }
-            fields.push(String::from_utf8(field).map_err(|_| invalid("CSV 字段不是 UTF-8"))?);
+            fields.push(String::from_utf8(field).map_err(|_| invalid("CSV field is not UTF-8"))?);
             return Ok(Some(fields));
         } else if byte == b'"' && state == 0 {
             state = 2;
         } else if byte == b'"' || state == 3 {
-            return Err(invalid("CSV 引号格式错误"));
+            return Err(invalid("Invalid CSV quoting"));
         } else {
             field.push(byte);
             state = 1;
         }
     }
     if state == 2 {
-        return Err(invalid("CSV 引号字段未结束"));
+        return Err(invalid("Unterminated quoted CSV field"));
     }
-    fields.push(String::from_utf8(field).map_err(|_| invalid("CSV 字段不是 UTF-8"))?);
+    fields.push(String::from_utf8(field).map_err(|_| invalid("CSV field is not UTF-8"))?);
     Ok(Some(fields))
 }
 fn csv_bytes(value: &str) -> io::Result<u64> {
     let value = value.trim();
     if value.is_empty() || !value.bytes().all(|byte| byte.is_ascii_digit()) {
-        return Err(invalid(format!("CSV 字节数必须是非负整数：{value}")));
+        return Err(invalid(format!("Invalid CSV byte count: {value}")));
     }
-    value.parse().map_err(|_| invalid("CSV 字节数溢出"))
+    value.parse().map_err(|_| invalid("CSV byte count overflow"))
 }
 fn csv_directory_attribute(value: &str) -> io::Result<bool> {
     let value = value.trim();
@@ -1073,26 +1093,26 @@ fn csv_directory_attribute(value: &str) -> io::Result<bool> {
     {
         return u64::from_str_radix(hex, 16)
             .map(|flags| flags & 0x10 != 0)
-            .map_err(|_| invalid("CSV 十六进制属性无效"));
+            .map_err(|_| invalid("Invalid hex attributes in CSV"));
     }
     if value.bytes().all(|byte| byte.is_ascii_digit()) {
         return value
             .parse::<u64>()
             .map(|flags| flags & 0x10 != 0)
-            .map_err(|_| invalid("CSV 数字属性溢出"));
+            .map_err(|_| invalid("Numeric attributes overflow in CSV"));
     }
     let flags = value.to_ascii_uppercase();
     if flags == "DIRECTORY" {
         return Ok(true);
     }
     if !flags.chars().all(|flag| "RHSADNTOCPIUVE- ".contains(flag)) {
-        return Err(invalid(format!("不支持的 CSV 属性表示：{value}")));
+        return Err(invalid(format!("Unsupported CSV attributes: {value}")));
     }
     Ok(flags.contains('D'))
 }
 fn csv_absolute_path(value: &str) -> io::Result<PathBuf> {
     if value.is_empty() || value.contains('\0') {
-        return Err(invalid("CSV 路径为空或包含 NUL"));
+        return Err(invalid("CSV path is empty or contains NUL"));
     }
     let path = Path::new(value);
     if !path.is_absolute()
@@ -1101,7 +1121,7 @@ fn csv_absolute_path(value: &str) -> io::Result<PathBuf> {
             .any(|part| matches!(part, Component::ParentDir))
     {
         return Err(invalid(format!(
-            "CSV 路径必须是本平台的绝对路径，且不含父目录跳转：{value}"
+            "CSV paths must be absolute without parent traversal: {value}"
         )));
     }
     let mut normalized = PathBuf::new();
@@ -1145,11 +1165,11 @@ fn parse_csv_time(value: &str) -> io::Result<Option<SystemTime>> {
         ]
         .into_iter()
         .find_map(|format| chrono::NaiveDateTime::parse_from_str(value, format).ok())
-        .ok_or_else(|| invalid(format!("无法识别 CSV 修改时间：{value}")))?;
+        .ok_or_else(|| invalid(format!("Invalid CSV modification time: {value}")))?;
         chrono::Local
             .from_local_datetime(&naive)
             .single()
-            .ok_or_else(|| invalid("CSV 本地修改时间处于夏令时歧义或不存在的时间区间"))?
+            .ok_or_else(|| invalid("Ambiguous or missing local time at a DST transition"))?
             .with_timezone(&Utc)
     };
     let seconds = date.timestamp();
@@ -1166,7 +1186,7 @@ fn parse_csv_time(value: &str) -> io::Result<Option<SystemTime>> {
         UNIX_EPOCH.checked_sub(duration)
     };
     time.map(Some)
-        .ok_or_else(|| invalid("CSV 修改时间超出平台范围"))
+        .ok_or_else(|| invalid("CSV modification time out of range"))
 }
 struct CsvEntry {
     path: PathBuf,
@@ -1182,7 +1202,7 @@ fn csv_snapshot(entries: Vec<CsvEntry>) -> io::Result<Snapshot> {
         let key = csv_path_key(&entry.path);
         while !key.starts_with(csv_path_key(&root)) {
             if !root.pop() {
-                return Err(invalid("CSV 含不同卷或不同共享根的路径，请分别导入"));
+                return Err(invalid("Import each volume or network share separately"));
             }
         }
     }
@@ -1204,7 +1224,7 @@ fn csv_snapshot(entries: Vec<CsvEntry>) -> io::Result<Snapshot> {
         let parts: Vec<_> = entry.path.components().skip(root_components).collect();
         if parts.is_empty() {
             if !explicit.insert(0) {
-                return Err(invalid("CSV 中存在重复路径记录"));
+                return Err(invalid("Duplicate path in CSV"));
             }
             nodes[0].is_dir = entry.is_dir;
             nodes[0].size = entry.size;
@@ -1214,14 +1234,14 @@ fn csv_snapshot(entries: Vec<CsvEntry>) -> io::Result<Snapshot> {
         }
         for (position, component) in parts.iter().enumerate() {
             if !nodes[parent].is_dir {
-                return Err(invalid("CSV 将普通文件用作父目录"));
+                return Err(invalid("CSV uses a file as a parent folder"));
             }
             let Component::Normal(name) = component else {
-                return Err(invalid("CSV 路径层级不合法"));
+                return Err(invalid("Invalid CSV path hierarchy"));
             };
             validate_name(
                 name.to_str()
-                    .ok_or_else(|| invalid("CSV 文件名不是 Unicode"))?,
+                    .ok_or_else(|| invalid("Non-Unicode file name in CSV"))?,
             )?;
             current.push(name);
             let key = csv_path_key(&current);
@@ -1245,10 +1265,10 @@ fn csv_snapshot(entries: Vec<CsvEntry>) -> io::Result<Snapshot> {
             };
             if last {
                 if !explicit.insert(id) {
-                    return Err(invalid("CSV 中存在重复路径记录"));
+                    return Err(invalid("Duplicate path in CSV"));
                 }
                 if nodes[id].is_dir != entry.is_dir {
-                    return Err(invalid("CSV 路径同时被声明为文件和目录"));
+                    return Err(invalid("CSV lists the same path as a file and a folder"));
                 }
                 nodes[id].size = entry.size;
                 nodes[id].allocated = entry.allocated;
@@ -1258,7 +1278,7 @@ fn csv_snapshot(entries: Vec<CsvEntry>) -> io::Result<Snapshot> {
         }
     }
     if !nodes[0].is_dir && nodes.len() > 1 {
-        return Err(invalid("CSV 根文件不能包含子节点"));
+        return Err(invalid("A CSV root file cannot have children"));
     }
     let (mut files, mut dirs) = (0u64, 0u64);
     for node in &nodes {
@@ -1273,11 +1293,11 @@ fn csv_snapshot(entries: Vec<CsvEntry>) -> io::Result<Snapshot> {
         nodes[parent].size = nodes[parent]
             .size
             .checked_add(nodes[id].size)
-            .ok_or_else(|| invalid("CSV 逻辑大小汇总溢出"))?;
+            .ok_or_else(|| invalid("CSV logical size overflow"))?;
         nodes[parent].allocated = nodes[parent]
             .allocated
             .checked_add(nodes[id].allocated)
-            .ok_or_else(|| invalid("CSV 分配大小汇总溢出"))?;
+            .ok_or_else(|| invalid("CSV allocated size overflow"))?;
     }
     Ok(Snapshot {
         root,
@@ -1288,7 +1308,7 @@ fn csv_snapshot(entries: Vec<CsvEntry>) -> io::Result<Snapshot> {
         errors: 0,
         cancelled: false,
         method: ScanMethod::ParallelWalk,
-        fallback_reason: Some("已导入 CSV；扫描耗时和原始扫描方法未保存在 CSV 中".into()),
+        fallback_reason: Some("CSV imported. Scan time and method are unavailable.".into()),
         issues: Vec::new(),
     })
 }
@@ -1323,8 +1343,8 @@ mod csv_import_tests {
     #[test]
     fn exported_csv_roundtrip_preserves_tree_unicode_and_modified_times() {
         let fixture = Fixture::new();
-        fs::create_dir_all(fixture.0.join("资料/空目录")).unwrap();
-        fs::write(fixture.0.join("资料/报告,最终.csv"), b"hello").unwrap();
+        fs::create_dir_all(fixture.0.join("Data/Empty folder")).unwrap();
+        fs::write(fixture.0.join("Data/Résumé,final.csv"), b"hello").unwrap();
         fs::write(fixture.0.join("zero.txt"), []).unwrap();
         let snapshot = scan(
             &fixture.0,
@@ -1380,10 +1400,17 @@ mod csv_import_tests {
     fn original_wiztree_preamble_chinese_fields_and_directory_aggregates() {
         let fixture = Fixture::new();
         let root = fixture.0.join("export-root");
-        let folder = root.join("目录");
-        let file = folder.join("有,引号.txt");
+        let folder = root.join("Folder");
+        let file = folder.join("Quoted,name.txt");
         let text = format!(
-            "\u{feff}生成由 WizTree 4.33\r\n捐赠信息\r\n第三行前言\r\n文件名称,大小,分配,修改时间,属性,文件,文件夹,DRIVECAPACITY\r\n{},9999,9999,2026/10/14 16:27:53,0,1,1,12345\r\n{},9999,9999,,D,1,0\r\n{},13,4096,,8224,0,0\r\n",
+            "\u{feff}Generated by WizTree 4.33\r\n\
+             Donation information\r\n\
+             Third line of preamble\r\n\
+             \u{6587}\u{4ef6}\u{540d}\u{79f0},\u{5927}\u{5c0f},\u{5206}\u{914d},\
+             \u{4fee}\u{6539}\u{65f6}\u{95f4},\u{5c5e}\u{6027},Files,Folders,DRIVECAPACITY\r\n\
+             {},9999,9999,2026/10/14 16:27:53,0,1,1,12345\r\n\
+             {},9999,9999,,D,1,0\r\n\
+             {},13,4096,,8224,0,0\r\n",
             csv_field(&format!("{}{}", root.display(), std::path::MAIN_SEPARATOR)),
             csv_field(&folder.display().to_string()),
             csv_field(&file.display().to_string())

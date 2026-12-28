@@ -176,11 +176,11 @@ mod tests {
     }
     #[test]
     fn files_directories_unicode_times_and_batches() {
-        let mut batch = record("中文.txt".as_bytes(), 1, true);
+        let mut batch = record("\u{4e2d}\u{6587}.txt".as_bytes(), 1, true);
         batch.extend(record(b"folder", 2, false));
         let mut entries = vec![];
         parse_batch(&batch, 2, |e| entries.push(e.unwrap())).unwrap();
-        assert_eq!(entries[0].name, "中文.txt".as_bytes());
+        assert_eq!(entries[0].name, "\u{4e2d}\u{6587}.txt".as_bytes());
         assert_eq!(
             (
                 entries[0].object_type,

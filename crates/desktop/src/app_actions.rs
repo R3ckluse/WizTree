@@ -14,7 +14,7 @@ impl DiskApp {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("选择分析文件夹".into()),
+            prompt: Some("Choose a folder to scan".into()),
         });
         self.folder_picker_open = true;
         self.folder_picker_task = Some(cx.spawn_in(window, async move |app, cx| {
@@ -43,7 +43,7 @@ impl DiskApp {
                 }
             }
             Ok(None) => {}
-            Err(error) => self.status = format!("无法选择文件夹：{error}"),
+            Err(error) => self.status = format!("Could not select folder: {error}"),
         }
         cx.notify();
     }
@@ -66,7 +66,7 @@ impl DiskApp {
         match action {
             ItemAction::Copy => {
                 cx.write_to_clipboard(ClipboardItem::new_string(pretty_path(&path)));
-                self.status = "已复制完整路径".into();
+                self.status = "Full path copied".into();
             }
             ItemAction::Reveal => cx.reveal_path(&path),
             ItemAction::Open => {
@@ -76,7 +76,7 @@ impl DiskApp {
                     let tx = self.operation_tx.clone();
                     std::thread::spawn(move || {
                         if let Err(e) = open_path(&path) {
-                            let _ = tx.send(format!("打开失败：{e}"));
+                            let _ = tx.send(format!("Could not open item: {e}"));
                         }
                     });
                 }
@@ -107,7 +107,7 @@ impl DiskApp {
     fn export(&mut self, ids: Option<Vec<usize>>, cx: &mut Context<Self>) {
         if let Some(data) = &self.data
             && let Some(path) = rfd::FileDialog::new()
-                .set_file_name("空间分析.csv")
+                .set_file_name("Disk usage.csv")
                 .add_filter("CSV", &["csv"])
                 .save_file()
         {
@@ -116,8 +116,8 @@ impl DiskApp {
             std::thread::spawn(move || {
                 let r = storage::export_csv(&s, ids.as_deref(), &path);
                 let _ = tx.send(match r {
-                    Ok(()) => format!("CSV 已保存：{}", path.display()),
-                    Err(e) => format!("导出失败：{e}"),
+                    Ok(()) => format!("CSV saved to {}", path.display()),
+                    Err(e) => format!("Export failed: {e}"),
                 });
             });
             cx.notify();
@@ -126,8 +126,8 @@ impl DiskApp {
     fn export_image(&mut self, _cx: &mut Context<Self>) {
         if let Some(data) = &self.data
             && let Some(path) = rfd::FileDialog::new()
-                .set_file_name("空间分布.png")
-                .add_filter("PNG 图片", &["png"])
+                .set_file_name("Treemap.png")
+                .add_filter("PNG image", &["png"])
                 .save_file()
         {
             let snapshot = data.snapshot.clone();
@@ -138,8 +138,8 @@ impl DiskApp {
                 let result =
                     crate::image_export::save_png(&snapshot, root, allocated, &path, 1600, 900);
                 let _ = tx.send(match result {
-                    Ok(()) => format!("空间图已保存：{}", path.display()),
-                    Err(e) => format!("图片导出失败：{e}"),
+                    Ok(()) => format!("Treemap saved to {}", path.display()),
+                    Err(e) => format!("Image export failed: {e}"),
                 });
             });
         }
@@ -147,8 +147,8 @@ impl DiskApp {
     fn save_snapshot(&mut self, cx: &mut Context<Self>) {
         if let Some(data) = &self.data
             && let Some(path) = rfd::FileDialog::new()
-                .set_file_name("扫描快照.wtree.json")
-                .add_filter("扫描快照", &["json"])
+                .set_file_name("Scan.wtree.json")
+                .add_filter("Scan snapshot", &["json"])
                 .save_file()
         {
             let s = data.snapshot.clone();
@@ -156,8 +156,8 @@ impl DiskApp {
             std::thread::spawn(move || {
                 let r = storage::save(&s, &path);
                 let _ = tx.send(match r {
-                    Ok(()) => format!("快照已保存：{}", path.display()),
-                    Err(e) => format!("保存失败：{e}"),
+                    Ok(()) => format!("Snapshot saved to {}", path.display()),
+                    Err(e) => format!("Save failed: {e}"),
                 });
             });
             cx.notify();
@@ -165,7 +165,7 @@ impl DiskApp {
     }
     fn load_snapshot(&mut self, cx: &mut Context<Self>) {
         if let Some(path) = rfd::FileDialog::new()
-            .add_filter("扫描快照或 WizTree CSV", &["json", "csv"])
+            .add_filter("Scan snapshot or WizTree CSV", &["json", "csv"])
             .pick_file()
         {
             self.load_file(path, cx);
@@ -174,7 +174,7 @@ impl DiskApp {
     fn load_file(&mut self, path: PathBuf, cx: &mut Context<Self>) {
         let (tx, rx) = mpsc::channel();
         self.load_rx = Some(rx);
-        self.status = "正在载入快照…".into();
+        self.status = "Loading snapshot…".into();
         std::thread::spawn(move || {
             let loaded = if path
                 .extension()
@@ -266,7 +266,7 @@ impl DiskApp {
         }
         if let Some(job) = &self.job {
             job.cancel.store(true, Ordering::Relaxed);
-            self.status = "正在停止…".into();
+            self.status = "Stopping…".into();
             cx.notify();
         }
     }
@@ -300,8 +300,8 @@ impl DiskApp {
         quiet_button("scan-method", cx)
             .disabled(self.job.is_some() || self.cleanup_busy || self.elevation_pending())
             .label(match strategy {
-                ScanStrategy::Auto => "自动",
-                ScanStrategy::Directory => "目录",
+                ScanStrategy::Auto => "Auto",
+                ScanStrategy::Directory => "Directory",
                 ScanStrategy::NtfsMft => "MFT",
             })
             .dropdown_menu(move |menu, _, _| {
@@ -323,7 +323,7 @@ impl DiskApp {
                                     let preferences = app.preferences.clone();
                                     std::thread::spawn(move || { let _ = storage::save_preferences(&preferences); });
                                     if method == ScanStrategy::NtfsMft {
-                                        app.status = "已选择 MFT：支持整盘和文件夹，扫描时按需请求管理员权限".into();
+                                        app.status = "MFT: Drive or folder. UAC if needed.".into();
                                     }
                                 }
                                 cx.notify();
@@ -339,15 +339,15 @@ impl DiskApp {
         let ready = self.data.is_some();
         quiet_button("file-menu", cx)
             .disabled(self.elevation_pending())
-            .label("文件")
+            .label("File")
             .dropdown_menu(move |menu, _, _| {
                 let mut menu = menu;
                 for (label, action) in [
-                    ("载入快照 / WizTree CSV…", 0),
-                    ("保存扫描快照…", 1),
-                    ("导出全部 CSV…", 2),
-                    ("导出当前列表 CSV…", 3),
-                    ("导出当前空间图 PNG…", 4),
+                    ("Open snapshot or WizTree CSV…", 0),
+                    ("Save snapshot…", 1),
+                    ("Export all to CSV…", 2),
+                    ("Export list to CSV…", 3),
+                    ("Export treemap to PNG…", 4),
                 ] {
                     let owner = owner.clone();
                     menu = menu.item(
@@ -376,14 +376,14 @@ impl DiskApp {
             .map(|v| {
                 (
                     v.root.clone(),
-                    format!("{}  {} · 可用 {}", v.root.display(), v.label, bytes(v.free)),
+                    format!("{}  {} · {} free", v.root.display(), v.label, bytes(v.free)),
                 )
             })
             .collect();
         let recent = self.preferences.recent.clone();
         quiet_button("volumes", cx)
             .icon(IconName::HardDrive)
-            .label("磁盘")
+            .label("Drives")
             .dropdown_menu(move |menu, _, _| {
                 let mut menu = menu;
                 for (path, label) in &roots {
@@ -478,7 +478,7 @@ impl DiskApp {
                     self.dark,
                 );
                 let tip = format!(
-                    "{}\n大小 {} · 实际占用 {}",
+                    "{}\nSize {} · Allocated {}",
                     pretty_path(&data.snapshot.path(id)),
                     bytes(node.size),
                     bytes(node.allocated)
@@ -516,7 +516,7 @@ impl DiskApp {
                                     .text_color(rgb(if self.dark { 0xf5f6fa } else { 0x23384d }))
                                     .child(div().truncate().child(name))
                                     .child(div().truncate().child(if marked {
-                                        format!("{} · 已标记", bytes(tile.bytes))
+                                        format!("{} · Marked", bytes(tile.bytes))
                                     } else {
                                         bytes(tile.bytes)
                                     }))
@@ -546,9 +546,9 @@ impl DiskApp {
                     .text_sm()
                     .text_color(cx.theme().muted_foreground)
                     .child(if self.data.is_some() {
-                        "该目录没有可显示的占用数据"
+                        "No disk usage to display for this folder"
                     } else {
-                        "扫描后在这里查看空间分布"
+                        "Scan a drive or folder to see the treemap"
                     }),
             );
         }
@@ -562,7 +562,7 @@ impl DiskApp {
         } else {
             map.into_any_element()
         };
-        let label = self.data.as_ref().map_or("空间分布".into(), |d| {
+        let label = self.data.as_ref().map_or("Disk usage".into(), |d| {
             pretty_path(&d.snapshot.path(self.map_root))
         });
         div()
@@ -594,7 +594,7 @@ impl DiskApp {
                                 div()
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_sm()
-                                    .child("空间分布"),
+                                    .child("Disk usage"),
                             )
                             .child(
                                 div()
@@ -622,7 +622,7 @@ impl DiskApp {
                             .child(
                                 quiet_button("map-reset", cx)
                                     .icon(IconName::RotateCw)
-                                    .tooltip("重置空间图")
+                                    .tooltip("Reset treemap")
                                     .on_click(cx.listener(|app, _, _, cx| {
                                         app.map_root = app.scope;
                                         app.request_map(cx);
@@ -644,7 +644,7 @@ impl DiskApp {
                                 div()
                                     .text_xs()
                                     .flex_shrink_0()
-                                    .child(format!("{} 层", self.map_depth)),
+                                    .child(format!("Depth {}", self.map_depth)),
                             )
                             .child(
                                 Button::new("depth-more")
@@ -667,9 +667,9 @@ impl DiskApp {
                                         IconName::Maximize
                                     })
                                     .tooltip(if self.map_only {
-                                        "恢复树表"
+                                        "Restore tree"
                                     } else {
-                                        "放大空间图"
+                                        "Expand treemap"
                                     })
                                     .on_click(cx.listener(|app, _, _, cx| {
                                         app.map_only = !app.map_only;
@@ -680,14 +680,14 @@ impl DiskApp {
                             .child(
                                 quiet_button("map-options", cx)
                                     .icon(IconName::Ellipsis)
-                                    .tooltip("空间图设置")
+                                    .tooltip("Treemap settings")
                                     .dropdown_menu({
                                         let owner = cx.weak_entity();
                                         let motion = self.motion_enabled;
                                         move |menu, _, _| {
                                             let owner = owner.clone();
                                             menu.item(
-                                                PopupMenuItem::new("界面动效")
+                                                PopupMenuItem::new("Animations")
                                                     .checked(motion)
                                                     .on_click(move |_, _, cx| {
                                                         let _ = owner.update(cx, |app, cx| {
@@ -708,8 +708,8 @@ impl DiskApp {
                                     .segmented()
                                     .small()
                                     .selected_index(usize::from(self.metric == Metric::Size))
-                                    .child(Tab::new().label("实际占用"))
-                                    .child(Tab::new().label("文件大小"))
+                                    .child(Tab::new().label("Allocated"))
+                                    .child(Tab::new().label("File size"))
                                     .on_click(cx.listener(|app, index, _, cx| {
                                         app.metric = if *index == 0 {
                                             Metric::Allocated
@@ -767,7 +767,7 @@ fn open_path(path: &Path) -> std::io::Result<()> {
             )
         };
         if result <= 32 {
-            return Err(std::io::Error::other(format!("系统打开失败 ({result})")));
+            return Err(std::io::Error::other(format!("Could not open item ({result})")));
         }
         Ok(())
     }
@@ -873,10 +873,16 @@ fn scan_methods() -> &'static [(&'static str, ScanStrategy)] {
     #[cfg(windows)]
     {
         &[
-            ("自动：文件夹批量读取，整卷尝试 MFT", ScanStrategy::Auto),
-            ("目录：批量读取，无需管理员权限", ScanStrategy::Directory),
             (
-                "MFT（实验）：整盘 / 文件夹，按需请求管理员权限",
+                "Auto: Batch reads for folders, try MFT for drives",
+                ScanStrategy::Auto,
+            ),
+            (
+                "Directory: Batch reads without elevation",
+                ScanStrategy::Directory,
+            ),
+            (
+                "MFT (experimental): Drives or folders, elevation as needed",
                 ScanStrategy::NtfsMft,
             ),
         ]
@@ -884,9 +890,12 @@ fn scan_methods() -> &'static [(&'static str, ScanStrategy)] {
     #[cfg(target_os = "macos")]
     {
         &[
-            ("自动：macOS 批量读取文件属性", ScanStrategy::Auto),
             (
-                "目录：原生批量读取，不支持时自动兼容",
+                "Auto: Read macOS file attributes in batches",
+                ScanStrategy::Auto,
+            ),
+            (
+                "Directory: Native batch reads with automatic fallback",
                 ScanStrategy::Directory,
             ),
         ]
@@ -894,9 +903,12 @@ fn scan_methods() -> &'static [(&'static str, ScanStrategy)] {
     #[cfg(target_os = "linux")]
     {
         &[
-            ("自动：Linux 目录句柄相对查询", ScanStrategy::Auto),
             (
-                "目录：原生元数据读取，无需管理员权限",
+                "Auto: Linux lookups relative to directory handles",
+                ScanStrategy::Auto,
+            ),
+            (
+                "Directory: Native metadata reads without elevation",
                 ScanStrategy::Directory,
             ),
         ]
@@ -904,8 +916,8 @@ fn scan_methods() -> &'static [(&'static str, ScanStrategy)] {
     #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     {
         &[
-            ("自动", ScanStrategy::Auto),
-            ("目录", ScanStrategy::Directory),
+            ("Auto", ScanStrategy::Auto),
+            ("Directory", ScanStrategy::Directory),
         ]
     }
 }

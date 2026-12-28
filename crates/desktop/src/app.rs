@@ -213,7 +213,7 @@ impl DiskApp {
         apply_theme(dark, window, cx);
         let path = cx.new(|cx| {
             InputState::new(window, cx)
-                .placeholder("选择磁盘或输入文件夹路径")
+                .placeholder("Choose a drive or enter a folder path")
                 .default_value(
                     initial
                         .as_ref()
@@ -222,11 +222,11 @@ impl DiskApp {
         });
         let search = cx.new(|cx| {
             InputState::new(window, cx)
-                .placeholder("文件名或通配符，例如 *.zip")
+                .placeholder("File name or pattern, e.g. *.zip")
                 .default_value(initial_filter)
         });
-        let minimum = cx.new(|cx| InputState::new(window, cx).placeholder("例如 100 MB"));
-        let exclude = cx.new(|cx| InputState::new(window, cx).placeholder("例如 *.tmp"));
+        let minimum = cx.new(|cx| InputState::new(window, cx).placeholder("e.g. 100 MB"));
+        let exclude = cx.new(|cx| InputState::new(window, cx).placeholder("e.g. *.tmp"));
         let owner = cx.weak_entity();
         let table = cx.new(|inner| {
             TableState::new(Explorer::new(owner.clone()), window, inner)
@@ -435,7 +435,7 @@ impl DiskApp {
             show_filter_options: false,
             show_types: true,
             show_map: true,
-            status: "选择磁盘或文件夹，查看目录树、文件类型和空间分布".into(),
+            status: "Choose a drive or folder to explore its contents and disk usage".into(),
         };
         #[cfg(feature = "dialog-smoke")]
         if arguments
@@ -485,7 +485,7 @@ impl DiskApp {
         }
         let path = PathBuf::from(self.path.read(cx).value().as_str());
         if path.as_os_str().is_empty() {
-            self.status = "请先选择分析目标".into();
+            self.status = "Choose a drive or folder first".into();
             cx.notify();
             return;
         }
@@ -496,7 +496,7 @@ impl DiskApp {
                     let (tx, rx) = mpsc::channel();
                     let workers = self.scan_options.workers;
                     self.elevation_rx = Some(rx);
-                    self.status = "正在准备管理员扫描，将在新窗口扫描所选文件夹…".into();
+                    self.status = "Preparing to scan in a new administrator window…".into();
                     std::thread::spawn(move || {
                         let result = std::fs::canonicalize(&path)
                             .and_then(|path| {
@@ -507,7 +507,7 @@ impl DiskApp {
                                         } else {
                                             Err(std::io::Error::new(
                                                 std::io::ErrorKind::Unsupported,
-                                                "MFT 仅适用于本地 NTFS 文件夹，请选择目录扫描",
+                                                "MFT requires local NTFS. Choose Directory.",
                                             ))
                                         }
                                     },
@@ -515,9 +515,9 @@ impl DiskApp {
                             })
                             .map_err(|error| {
                                 if error.raw_os_error() == Some(1223) {
-                                    "已取消管理员授权，原有结果已保留".to_string()
+                                    "Elevation canceled. Results kept.".to_string()
                                 } else {
-                                    format!("无法启动管理员扫描：{error}")
+                                    format!("Could not start elevated scan: {error}")
                                 }
                             });
                         let _ = tx.send(result);
@@ -527,7 +527,7 @@ impl DiskApp {
                 }
                 Ok(true) => {}
                 Err(error) => {
-                    self.status = format!("无法检查管理员权限：{error}");
+                    self.status = format!("Could not check administrator rights: {error}");
                     cx.notify();
                     return;
                 }
@@ -595,7 +595,7 @@ impl DiskApp {
             started: Instant::now(),
             diagnostic_tick: 0,
         });
-        self.status = "正在读取文件元数据…".into();
+        self.status = "Reading file metadata…".into();
         cx.notify();
     }
     /// A new scan owns the result area immediately. Invalidate work before
@@ -609,7 +609,7 @@ impl DiskApp {
                 Ok(result) => Some(result),
                 Err(mpsc::TryRecvError::Empty) => None,
                 Err(mpsc::TryRecvError::Disconnected) => {
-                    Some(Err("管理员启动任务已停止，原有结果已保留".into()))
+                    Some(Err("Elevation stopped. Previous results kept.".into()))
                 }
             });
         if let Some(result) = result {
@@ -617,7 +617,7 @@ impl DiskApp {
             match result {
                 Ok(()) => {
                     self.clear_scan_results(cx);
-                    self.status = "已在管理员窗口开始 MFT 扫描；此窗口仍保留，可关闭".into();
+                    self.status = "MFT scan started as admin. You can close this window.".into();
                 }
                 Err(error) => self.status = error,
             }
@@ -703,14 +703,14 @@ impl DiskApp {
                     match result {
                         Ok(data) => self.install(data, cx),
                         Err(e) => {
-                            self.status = format!("扫描失败：{e}");
+                            self.status = format!("Scan failed: {e}");
                             cx.notify();
                         }
                     }
                 }
                 Err(mpsc::TryRecvError::Disconnected) => {
                     self.job = None;
-                    self.status = "扫描线程已停止".into();
+                    self.status = "Scan thread stopped".into();
                     cx.notify();
                 }
                 Err(mpsc::TryRecvError::Empty) => cx.notify(),
@@ -722,7 +722,7 @@ impl DiskApp {
                     self.load_rx = None;
                     match result {
                         Ok(data) => self.install(data, cx),
-                        Err(e) => self.status = format!("载入失败：{e}"),
+                        Err(e) => self.status = format!("Could not load results: {e}"),
                     }
                     cx.notify();
                 }
@@ -779,7 +779,7 @@ impl DiskApp {
         if let Ok(result) = self.volumes_rx.try_recv() {
             match result {
                 Ok(v) => self.volumes = v,
-                Err(e) => self.status = format!("磁盘列表读取失败：{e}"),
+                Err(e) => self.status = format!("Could not list drives: {e}"),
             }
             cx.notify();
         }
@@ -787,24 +787,24 @@ impl DiskApp {
     fn install(&mut self, data: Data, cx: &mut Context<Self>) {
         let s = &data.snapshot;
         self.status = format!(
-            "{} · {:.2} 秒 · {} 文件 · {} 文件夹 · {} 错误 · {}",
+            "{} · {:.2} s · Files: {} · Folders: {} · Errors: {} · {}",
             if data.source.is_some() {
-                "已载入离线结果"
+                "Offline results loaded"
             } else if s.cancelled {
-                "已停止，结果不完整"
+                "Stopped with partial results"
             } else {
-                "扫描完成"
+                "Scan complete"
             },
             s.elapsed.as_secs_f64(),
             number(s.files),
             number(data.index.nodes[0].dirs),
             s.errors,
             if data.source.is_some() {
-                "快照 / CSV"
+                "Snapshot / CSV"
             } else if s.method == disk_core::ScanMethod::NtfsMft {
                 "MFT"
             } else {
-                "目录扫描"
+                "Directory scan"
             }
         );
         if let Some(reason) = &s.fallback_reason {

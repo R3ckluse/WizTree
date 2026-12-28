@@ -1,17 +1,23 @@
-# 界面设计约定
+# Interface design
 
-参考 [ftop](https://github.com/Nongfsq/ftop) 的信息层级、统一图标和轻量控制，结合 apple-design 的即时反馈、空间一致性和克制原则。界面由 Rust + GPUI Kit 原生绘制，未复制 ftop 的 Swift 实现或素材。
+The interface draws on [ftop](https://github.com/Nongfsq/ftop) for information hierarchy, consistent icons and lightweight controls. It follows Apple design principles for immediate feedback, spatial consistency and restrained motion. Rust and GPUI Kit render the interface natively. The project reuses no Swift code or assets from ftop.
 
-- 顶部仅保留位置、扫描和常用操作；摘要使用同尺寸的圆形图标、等宽分组以及分离的数值/单位。
-- 目录表、空间图和详情使用统一表面、圆角和留白。高级筛选按需展开，收起后保留条件数量提示。
-- 互斥视图使用分段控件；详情页签使用下划线；独立开关使用图标和淡色底；文件复核使用标准复选框，分别表达其语义。
-- 保留组件库的按下反馈、键盘导航和焦点指示。页签沿当前位置重定向弹簧，使用无回弹阻尼；遵循系统减少动态效果设置，也可在空间图设置中关闭界面动效。
-- 浅色与深色共用布局和语义色。扫描时清空上次结果的行为保持一致；没有新增数据库或扫描中的装饰动画。
+- Reserve the toolbar for location, scanning and common actions. Use equal groups, matching circular icons and separate values and units in the summary.
+- Use consistent backgrounds, corner radii and spacing across the tree, treemap and details. Collapsed filters show the active count.
+- Use segmented controls for exclusive views, underlines for detail tabs, tinted icons for independent toggles and checkboxes for review marks.
+- Retain pressed states, keyboard navigation and focus indicators. Redirect tab movement from its current position with damping to avoid bounce. Respect reduced motion settings and allow users to disable animations in treemap settings.
+- Share layouts and semantic colors between light and dark themes. Clear old results at the start of each scan. Scans require no database or decorative animations.
 
-## 本地视觉验收
+## Capture the native interface
 
-可用 `cargo run -p wiztree-desktop --features appearance-smoke -- <示例目录> --smoke-appearance` 生成实际原生渲染截图。设置 `WIZTREE_SMOKE_OUTPUT` 为已有输出目录，并用 `WIZTREE_STATE_DIR` 指向独立测试设置目录，避免影响日常偏好。该入口仅在显式启用验收功能时编译。
+For a private demo capture, use the built-in snapshot without passing a real directory. The following example uses a POSIX shell and a separate state directory.
 
-Windows 已检查浅/深色、展开筛选、文件类型与复核页签，以及 1060 像素宽窗口；macOS/Linux 的原生显示仍需对应系统验收。
+```sh
+export WIZTREE_SMOKE_OUTPUT="$(mktemp -d)"
+export WIZTREE_STATE_DIR="$(mktemp -d)"
+cargo run --locked -p wiztree-desktop --features appearance-smoke -- --smoke-appearance --readme-preview
+```
 
-README 图片额外传入 `--readme-preview`，使用内存中的固定演示快照与虚拟磁盘容量，不读取本机文件来生成示例。正常扫描截图与演示截图应分别保存在独立输出目录。
+The feature is opt-in. The app renders fixed, fictional files and drive capacities in memory. The README chart illustrates the same data. To check a real folder instead, use a separate output directory, omit `--readme-preview` and pass the sample folder as a positional argument. Keep real paths out of public images.
+
+Upstream checked light and dark themes, expanded filters, file types, review and a 1060-pixel-wide window on Windows. Verify the English layout on each target platform.

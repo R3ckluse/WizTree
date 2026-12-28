@@ -99,7 +99,7 @@ impl DiskApp {
             }
             app.update_in(cx, |app, _, cx| {
                 app.assert_scan_results_empty(cx);
-                assert!(app.status.starts_with("扫描失败："), "{}", app.status);
+                assert!(app.status.starts_with("Scan failed:"), "{}", app.status);
                 eprintln!("[scan-reset-smoke] passed: new folder, rescan, stale query/map rejection, failed scan remains empty");
             }).unwrap();
             interaction_smoke_stage("scan-failed");

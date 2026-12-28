@@ -1080,13 +1080,13 @@ mod windows_metadata_regression {
         let _cleanup = Cleanup(root.clone());
         for i in 0..600 {
             fs::write(
-                root.join(format!("{i:04}-{}.txt", "长".repeat(50))),
+                root.join(format!("{i:04}-{}.txt", "\u{957f}".repeat(50))),
                 vec![42u8; i % 900 + 1],
             )
             .unwrap();
         }
-        fs::create_dir(root.join("空目录 🎉")).unwrap();
-        fs::write(root.join("零字节"), []).unwrap();
+        fs::create_dir(root.join("Empty folder 🎉")).unwrap();
+        fs::write(root.join("Zero bytes"), []).unwrap();
         let collect = |native: bool| {
             let mut rows = std::collections::HashMap::new();
             let mut emit = |entry: io::Result<Entry>| {

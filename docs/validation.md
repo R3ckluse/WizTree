@@ -1,13 +1,19 @@
-# 验证范围
+# Validation scope
 
-- Windows：87 项工作区测试、格式检查、严格 Clippy 与 Release 构建通过；本机原生交互检查通过。
-- Linux：Ubuntu CI 的原生扫描、查询与存储测试通过；Xvfb 下运行真实 GPUI 界面，键盘与扫描生命周期检查通过。实际安装包另在 WSLg 启动并完成扫描。
-- macOS：Intel 与 Apple Silicon 原生测试及安装包检查通过；Apple Silicon CI 运行真实 AppKit/GPUI 界面，交互检查通过。
-- 桌面检查覆盖真实 GPUI 键盘路由、按住 Space、标记去重、浏览历史与滚动恢复、空间图深度、清理前复核、取消及重开确认框、带确认框关闭主窗口、新扫描清空与过期回复丢弃。
-- 安装包检查覆盖 Windows EXE 图标资源、Ubuntu DEB 的安装目录/依赖/图标与隔离容器内安装、重装、卸载，以及 macOS 只读 DMG 的 .app、架构、签名与 Applications 入口。同次原生构建的开发 CLI 核对 2055 个文件、中文路径、CSV、单/多线程一致性、缺失目录错误与符号链接跳过；CLI 不在用户安装包中。
+These results come from **upstream 0.1.2**. They do not establish that the English fork has passed the same checks.
 
-测试通过不代表覆盖全部用户环境。原生文件选择器的实际鼠标点击、所有 DPI/字体/显卡组合、系统回收站的全部行为和复杂文件系统权限场景尚未完整自动化覆盖。交互检查不确认真实删除，夹具内容保持不变。
+- **Windows** passed 87 workspace tests, formatting checks, strict Clippy, release compilation and local native interaction tests.
+- **Linux** passed native scanner, query and storage tests on Ubuntu CI. Xvfb ran the actual GPUI interface for keyboard and scan lifecycle checks. A separate WSLg run launched the packaged app and completed a scan.
+- **macOS** passed native tests and package checks on Intel and Apple Silicon. Apple Silicon CI also passed interaction checks in the AppKit/GPUI interface.
+- **Desktop coverage** included GPUI keyboard routing, holding Space, deduplication of marks, history and scroll restoration, treemap depth, review before cleanup, canceling and reopening confirmation, closing the window with confirmation open, clearing old results and discarding stale responses.
+- **Package coverage** included Windows icon resources, Ubuntu DEB paths, dependencies, icons and isolated install, reinstall and removal. The macOS checks inspected the app, architecture, signature and Applications shortcut on a read-only DMG. The development CLI from the same native build verified 2,055 files, Chinese paths, CSV output, matching single-worker and multi-worker results, missing directory errors and skipped symbolic links. Desktop packages omit the CLI.
 
-Windows 后端已调整目录查询字段，并增加按需 UAC 入口。回归覆盖授权取消与旧结果保留、重复启动保护、原生参数解析和多批次文件统计；另已在本机验证真实管理员窗口启动及所选子目录的 MFT 扫描，统计与目录后端一致；系统 UAC 确认不通过自动点击完成。热缓存的本机复测不代表首次扫描表现，尚未进行清空系统缓存的对照实验；CI 小型夹具不作为与其他产品的性能结论。
+## Limits
 
-macOS 当前使用 ad-hoc 签名，未执行 Apple 公证，不声称已通过 Gatekeeper 分发验收。公开安装包须通过内容与开发路径泄漏检查；本文不包含开发机器信息或原始扫描数据。
+Automation does not cover every native picker interaction, DPI setting, font, graphics driver, system Trash behavior or complex permission scenario. Interaction tests stop short of confirming real removal and leave fixture files intact.
+
+Windows regression checks cover the revised metadata query, UAC cancellation, result retention, repeated launch prevention, native argument parsing and file counts across batches. Upstream also manually confirmed that an elevated window opened and an MFT scan of a selected subfolder matched the directory backend. The tests do not automate UAC consent.
+
+Warm-cache runs cannot establish first-scan performance. Upstream did not compare runs after clearing system caches. Small CI fixtures do not support performance comparisons with other products.
+
+Upstream used an ad hoc macOS signature without Apple notarization. Gatekeeper distribution acceptance remains unverified. Public packages must pass content and developer path checks. This record excludes developer machine details and raw scan data.

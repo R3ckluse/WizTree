@@ -1,7 +1,7 @@
-# 发布内容与本地数据
+# Releases and local data
 
-发布包不包含开发机器路径、公司业务数据、原始扫描结果、个人设置或内部文档。程序分析只读取文件元数据；最近路径和本地诊断在使用者自己的系统设置目录生成，不随程序预置。
+Release packages exclude developer paths, business data, raw scans, personal settings and internal documents. The scanner reads file metadata. WizTree creates recent paths and diagnostics in the current user's settings directory.
 
-将扫描结果导出或保存到快照，会包含使用者选择的文件名和路径；是否分享这些文件由使用者决定。标记不修改文件，移到系统回收站需要明确确认。
+Exports and snapshots include names and paths from the selected files. Review them before sharing. Marking items leaves the files untouched. Moving them to the system Trash requires confirmation.
 
-源码和分发包保留必要的开源依赖许可证、公共源码获取地址及版权声明。
+Source and distribution packages retain the applicable open-source licenses, public source locations and copyright notices.

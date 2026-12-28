@@ -28,7 +28,7 @@ fn main() {
     }
     let pool_started = std::time::Instant::now();
     if let Err(error) = disk_core::prepare_scan_threads(&scan_options) {
-        eprintln!("无法初始化扫描线程：{error}");
+        eprintln!("Could not initialize scan threads: {error}");
     }
     if std::env::var_os("WIZTREE_DIAGNOSTICS").is_some() {
         eprintln!(
@@ -83,9 +83,9 @@ fn main() {
                         #[cfg(not(windows))]
                         let administrator = false;
                         if administrator {
-                            "WizTree · 管理员 · 快速空间分析"
+                            "WizTree · Administrator · Disk space analyzer"
                         } else {
-                            "WizTree · 快速空间分析"
+                            "WizTree · Disk space analyzer"
                         }
                         .into()
                     }),
@@ -96,7 +96,7 @@ fn main() {
             gpui_kit::open_window(options, cx, move |window, cx| {
                 cx.new(|cx| app::DiskApp::new(initial.clone(), scan_options.clone(), window, cx))
             })
-            .expect("无法创建桌面窗口");
+            .expect("Could not create the main window");
             #[cfg(debug_assertions)]
             eprintln!("[startup] GPUI window created");
             cx.on_window_closed(|cx, _| {

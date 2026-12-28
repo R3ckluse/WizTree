@@ -98,7 +98,7 @@ pub fn mark_plan(snapshot: &Snapshot, marked: &HashSet<usize>) -> MarkPlan {
 }
 /// Resolve a reviewed snapshot item without following replaced parent links.
 pub fn trash_target(snapshot: &Snapshot, id: usize) -> std::io::Result<std::path::PathBuf> {
-    let fail = || std::io::Error::other("项目路径或类型已改变，请重新扫描后操作");
+    let fail = || std::io::Error::other("Path or type changed. Scan again.");
     let node = snapshot
         .nodes
         .get(id)

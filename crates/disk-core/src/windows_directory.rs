@@ -332,12 +332,12 @@ mod tests {
         let _cleanup = Cleanup(root.clone());
         let old = root.join("parent");
         fs::create_dir(&old).unwrap();
-        fs::create_dir(old.join("目录 🎉")).unwrap();
-        fs::write(old.join("目录 🎉").join("file"), b"abc").unwrap();
+        fs::create_dir(old.join("Folder 🎉")).unwrap();
+        fs::write(old.join("Folder 🎉").join("file"), b"abc").unwrap();
         let parent = open_directory(&old, None).unwrap();
         let moved = root.join("moved");
         fs::rename(&old, &moved).unwrap();
-        let child = open_directory(&old.join("目录 🎉"), Some(&parent)).unwrap();
+        let child = open_directory(&old.join("Folder 🎉"), Some(&parent)).unwrap();
         let mut words = vec![0u64; 8192];
         assert_ne!(
             unsafe {
@@ -375,7 +375,7 @@ mod tests {
     }
     #[test]
     fn batched_chain_retains_unicode_and_sizes_and_skips_reparse_and_dot() {
-        let names = [".", "..", "中文 space.bin", "link", "folder"];
+        let names = [".", "..", "\u{4e2d}\u{6587} space.bin", "link", "folder"];
         let mut data = Vec::new();
         for (i, name) in names.iter().enumerate() {
             let attrs = if i == 3 {
@@ -399,7 +399,7 @@ mod tests {
         })
         .unwrap();
         assert_eq!(rows.len(), 2);
-        assert_eq!(rows[0].0, "中文 space.bin");
+        assert_eq!(rows[0].0, "\u{4e2d}\u{6587} space.bin");
         assert_eq!(rows[0].2, 123);
         assert_eq!(rows[0].3, 4096);
         assert_eq!(rows[1].1, 0x10);

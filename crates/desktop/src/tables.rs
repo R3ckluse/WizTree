@@ -50,47 +50,47 @@ fn columns(mode: Mode) -> Vec<Column> {
         Column::new(
             "name",
             if mode == Mode::Tree {
-                "文件夹 / 文件"
+                "Folder / file"
             } else {
-                "文件名"
+                "File name"
             },
         )
         .width(280.)
         .min_width(180.)
         .sortable()
         .fixed_left(),
-        Column::new("percent", "占比")
+        Column::new("percent", "Share")
             .width(88.)
             .sortable()
             .text_right(),
-        Column::new("size", "大小")
+        Column::new("size", "Size")
             .width(100.)
             .sortable()
             .text_right(),
-        Column::new("allocated", "实际占用")
+        Column::new("allocated", "Allocated")
             .width(100.)
             .sort(ColumnSort::Descending)
             .text_right(),
     ];
     if mode == Mode::Tree {
         out.extend([
-            Column::new("items", "项目")
+            Column::new("items", "Items")
                 .width(65.)
                 .sortable()
                 .text_right(),
-            Column::new("files", "文件")
+            Column::new("files", "Files")
                 .width(65.)
                 .sortable()
                 .text_right(),
-            Column::new("folders", "文件夹")
-                .width(65.)
+            Column::new("folders", "Folders")
+                .width(84.)
                 .sortable()
                 .text_right(),
         ]);
     }
-    out.push(Column::new("modified", "修改时间").width(145.).sortable());
+    out.push(Column::new("modified", "Modified").width(145.).sortable());
     if mode == Mode::Files {
-        out.push(Column::new("path", "完整路径").width(480.).sortable());
+        out.push(Column::new("path", "Full path").width(480.).sortable());
     }
     out
 }
@@ -210,11 +210,11 @@ impl TableDelegate for Explorer {
                         .w(px(22.))
                         .h(px(22.))
                         .checked(exact || inherited)
-                        .accessibility_label("标记以便复核")
+                        .accessibility_label("Mark for review")
                         .tooltip(if inherited {
-                            "已随父目录标记"
+                            "Marked with parent"
                         } else {
-                            "标记以便复核 · Space"
+                            "Mark for review · Space"
                         })
                         .disabled(id == 0 || inherited)
                         .on_click(move |_, _, cx| {
@@ -331,13 +331,13 @@ impl TableDelegate for Explorer {
         let id = entry.id;
         let mut menu = menu;
         for (label, action) in [
-            ("打开", ItemAction::Open),
-            ("在文件管理器中显示", ItemAction::Reveal),
-            ("聚焦此目录", ItemAction::Zoom),
-            ("标记 / 取消标记", ItemAction::Mark),
-            ("复制完整路径", ItemAction::Copy),
-            ("导出此项 CSV", ItemAction::Export),
-            ("移到回收站…", ItemAction::Trash),
+            ("Open", ItemAction::Open),
+            ("Show in file manager", ItemAction::Reveal),
+            ("Focus on folder", ItemAction::Zoom),
+            ("Mark or unmark", ItemAction::Mark),
+            ("Copy full path", ItemAction::Copy),
+            ("Export item to CSV", ItemAction::Export),
+            ("Move to Trash…", ItemAction::Trash),
         ] {
             let owner = self.owner.clone();
             menu = menu.item(PopupMenuItem::new(label).on_click(move |_, window, cx| {
@@ -358,20 +358,20 @@ impl Extensions {
             index: None,
             order: vec![],
             columns: vec![
-                Column::new("extension", "扩展名").width(100.).sortable(),
-                Column::new("percent", "占比")
+                Column::new("extension", "Extension").width(100.).sortable(),
+                Column::new("percent", "Share")
                     .width(68.)
                     .sortable()
                     .text_right(),
-                Column::new("size", "大小")
+                Column::new("size", "Size")
                     .width(84.)
                     .sortable()
                     .text_right(),
-                Column::new("allocated", "实际占用")
+                Column::new("allocated", "Allocated")
                     .width(84.)
                     .sort(ColumnSort::Descending)
                     .text_right(),
-                Column::new("files", "文件数")
+                Column::new("files", "Files")
                     .width(65.)
                     .sortable()
                     .text_right(),
@@ -452,7 +452,7 @@ impl TableDelegate for Extensions {
                         .bg(rgb(query::color(&stat.extension))),
                 )
                 .child(if stat.extension.is_empty() {
-                    "(无扩展名)".into()
+                    "(no extension)".into()
                 } else {
                     format!(".{}", stat.extension)
                 })
