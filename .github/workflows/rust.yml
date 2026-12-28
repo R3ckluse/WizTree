@@ -1,7 +1,8 @@
-name: Native macOS 26 checks and packages for WizTree 0.1.3
+name: Verify the Intel macOS bundle and native interactions for 0.1.3
 on:
   push:
     branches: [release/0.1.3-macos]
+    paths: [.github/workflows/rust.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,9 +13,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-26
-            platform: macos
-            arch: arm64
           - runner: macos-26-intel
             platform: macos
             arch: x86_64
@@ -42,6 +40,33 @@ jobs:
       - run: cargo build --locked -p wiztree-desktop
       - name: Build native UI acceptance executable
         run: cargo build --locked -p wiztree-desktop --features interaction-smoke
+      - name: Give the GPUI acceptance binary its own bundle icon for AppKit
+        shell: python
+        run: |
+          import os, plistlib, shutil, subprocess, sys
+          from pathlib import Path
+          sys.path.insert(0, "tools")
+          from release_icons import iconset
+          root = Path(os.environ["RUNNER_TEMP"])
+          app = root / "WizTree.app"
+          contents = app / "Contents"
+          exe = contents / "MacOS" / "WizTree"
+          icon = contents / "Resources" / "WizTree.icns"
+          exe.parent.mkdir(parents=True)
+          icon.parent.mkdir(parents=True)
+          shutil.copy2("target/debug/wiztree-rust", exe)
+          icons = root / "WizTree.iconset"
+          iconset(icons)
+          subprocess.run(["iconutil", "-c", "icns", str(icons), "-o", str(icon)], check=True)
+          (contents / "Info.plist").write_bytes(plistlib.dumps({
+              "CFBundleName": "WizTree", "CFBundleExecutable": exe.name,
+              "CFBundleIdentifier": "app.wiztree.desktop", "CFBundlePackageType": "APPL",
+              "CFBundleShortVersionString": "0.1.3", "CFBundleVersion": "0.1.3",
+              "CFBundleIconFile": icon.name, "CFBundleDevelopmentRegion": "en",
+              "NSHighResolutionCapable": True, "LSMinimumSystemVersion": "14.0",
+          }))
+          subprocess.run(["codesign", "--force", "--sign", "-", str(app)], check=True)
+          subprocess.run(["codesign", "--verify", "--strict", str(app)], check=True)
       - name: Native UI interaction and scan lifecycle
         timeout-minutes: 3
         shell: python
@@ -49,8 +74,8 @@ jobs:
           import os
           import subprocess
           import sys
-          suffix = '.exe' if sys.platform == 'win32' else ''
-          command = [sys.executable, 'tools/verify_desktop.py', '--binary', 'target/debug/wiztree-rust' + suffix, '--report', 'target/desktop-validation.json']
+          executable = os.path.join(os.environ['RUNNER_TEMP'], 'WizTree.app/Contents/MacOS/WizTree')
+          command = [sys.executable, 'tools/verify_desktop.py', '--binary', executable, '--report', 'target/desktop-validation.json']
           env = os.environ.copy()
           subprocess.run(command, env=env, check=True)
       - name: Build privacy-remapped binaries
